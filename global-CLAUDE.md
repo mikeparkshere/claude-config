@@ -42,6 +42,22 @@ WS Forms Pro, RankMath Pro, Perfmatters. Custom plugins, no logic in functions.p
 Servers: DigitalOcean managed via RunCloud — **the default, not the only case**; client-owned and bare
 boxes happen, and the Ops layer above does not follow onto them. Dev via VSCode Remote-SSH.
 
+## GitHub accounts (since 2026-11-29)
+Two accounts, kept separate. **mikeparkshere** holds MPD work and this KB. **vmgsinclair** holds VMG
+(high-risk vertical) repos, all private. A repo belongs to vmgsinclair when its origin remote is
+`git@github-vmg:vmgsinclair/<repo>.git`.
+- `github-vmg` is an SSH alias in `~/.ssh/config` pointing at github.com with `id_ed25519_vmg`.
+  Never change a vmgsinclair remote to plain `github.com`, which authenticates as mikeparkshere.
+- Commit identity switches on the remote, not the folder: `~/.gitconfig` has
+  `includeIf "hasconfig:remote.*.url:git@github-vmg:**/**"` → `~/.gitconfig-vmg` (Michael Sinclair,
+  vmgsinclair noreply email). In a new VMG repo, set the `github-vmg` remote **before the first
+  commit**, or it goes out under the MPD identity. Check with `git config user.email`.
+- `gh` in a VMG repo authenticates through `GH_TOKEN` in `.claude/settings.local.json` (a fine-grained
+  token scoped to vmgsinclair). That file is globally gitignored; never commit it or echo the token.
+  Run `gh api user --jq .login` before any `gh` write if there's doubt about which account is active.
+- Existing VMG-related repos on mikeparkshere stay put for now. Don't move them unless asked.
+- Keep explicit media and data out of Git on either account (GitHub's usage policy covers private repos).
+
 ## RunCloud API
 **There is no single fleet convention. Resolve the path per box; do not assume.** As surveyed
 2026-07-30: `~/.runcloud/token` (bare JWT, mode 600) on 8 of 9 servers — the fleet reality (9 of 10 since mmhn26, 2026-10-01) — and
