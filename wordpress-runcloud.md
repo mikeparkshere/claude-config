@@ -125,10 +125,16 @@ wp db query "SELECT * FROM wp_posts LIMIT 5"
 
 ## Logs & Debugging
 
-Runcloud writes logs to `/home/runcloud/logs/`, **not** inside the webapp directory. Naming convention: `<app-name>_error.log`.
+Runcloud writes logs to `/home/runcloud/logs/`, **not** inside the webapp directory. Naming convention: `<app-name>_error.log`. **Where they live, and whether PHP errors are in them at all, depends on the box's web server.** Check before you trust a log:
 
 ```bash
-# PHP / Apache (proxy_fcgi) — primary app errors
+ls -d /home/runcloud/logs/apache2 /home/runcloud/logs/nginx 2>/dev/null   # present = nginx→Apache hybrid
+ls /home/runcloud/logs/[APP_NAME]_*.log 2>/dev/null                       # flat = OpenLiteSpeed
+```
+
+**nginx → Apache hybrid** (subdirectories exist):
+```bash
+# PHP / Apache (proxy_fcgi) — primary app errors, as AH01071 'PHP message: …' lines
 tail -f /home/runcloud/logs/apache2/[APP_NAME]_error.log
 
 # Nginx errors
@@ -137,6 +143,13 @@ tail -f /home/runcloud/logs/nginx/[APP_NAME]_error.log
 # Always check error log after making changes
 tail -50 /home/runcloud/logs/apache2/[APP_NAME]_error.log
 ```
+
+**OpenLiteSpeed** (flat directory, no `apache2/` or `nginx/`; sites usually run LiteSpeed Cache):
+```bash
+tail -50 /home/runcloud/logs/[APP_NAME]_error.log    # web-server errors ONLY
+tail -50 /home/runcloud/logs/[APP_NAME]_access.log
+```
+⚠️ **On OLS the error log does not record PHP errors.** A quiet error log there proves nothing about PHP. To check for PHP errors, temporarily set `WP_DEBUG` + `WP_DEBUG_LOG` to a path **outside the webroot**, crawl, then revert. That's a live `wp-config.php` edit, so ask first (auto mode blocks it). Without it, the most you can say is "no errors in rendered output." Found on app-sheer, 2026-11-30: the session looked under `apache2/`, found nothing, and the real log had only static-file PATH_INFO errors, no PHP lines at all. The `.htaccess` and `x-runcloud-cache` notes in the global CLAUDE.md are hybrid-only too (KB `04`, the OLS section). The webroot-dump warning below applies on OLS too: a `.sql` in the webroot is served as `text/x-sql` with a 200 (app-sheer, same day).
 
 ### ⚠️ Scope every search to the current log file
 
@@ -147,7 +160,7 @@ That directory holds **rotated** logs alongside the live ones, and they are not 
 grep -r "pattern" /home/runcloud/logs/apache2/
 
 # DO — one app, current log, and check the size first
-cd /home/runcloud/logs/apache2/
+cd /home/runcloud/logs/apache2/      # OLS: cd /home/runcloud/logs/
 stat -c '%s %n' [APP_NAME]_error.log
 export LC_ALL=C            # byte-wise matching, materially faster on large files
 grep -ac "pattern" [APP_NAME]_error.log; echo "exit=$?"
