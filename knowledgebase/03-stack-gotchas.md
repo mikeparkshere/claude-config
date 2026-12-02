@@ -40,7 +40,7 @@ Some facts referenced here have their full canonical home in bedrock — the `wp
 
 ## Index
 
-349 entries. Every title is written as what you would search for, so this list is the lookup surface: scan it, find the entry, then grep the file for that exact title. Titles ending `[stack:acss]` apply only on the ACSS stack (`00`, read protocol step 4).
+352 entries. Every title is written as what you would search for, so this list is the lookup surface: scan it, find the entry, then grep the file for that exact title. Titles ending `[stack:acss]` apply only on the ACSS stack (`00`, read protocol step 4).
 
 **Do not read this file cover to cover.** At ~35,000 words it will evict the knowledgebase that sent you here — see `00`, the fourth layer. The index exists so that instruction is followable rather than aspirational.
 
@@ -189,6 +189,7 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - Bricks image element has no `sizes` control — WordPress derives `sizes` from the chosen image size, so Full ships the original
 - Bricks native `breadcrumbs` climbs the post CATEGORY on blog singles — "Home / Uncategorized / Title"
 - A Bricks outline button takes the Theme Style's primary button text color — on-accent text on a transparent fill
+- Bricks form error messages can't carry a link through `gettext`; inject them from `bricks/form/validate` instead
 
 **BricksExtras**
 
@@ -280,6 +281,7 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - Renaming an ACF options-page group subfield orphans its value unless both option rows move
 - ACF `update_field()` by field KEY on an unregistered group silently writes the KEY as the meta key — verify the registration, not the file
 - Bricks `{acf_<name>}` tags are keyed on the field NAME across every group — a new field named `phone` silently hijacks an options-page `{acf_phone}`
+- ACF `date_picker` values (`Ymd`) render as the day before through `wp_date( strtotime() )`
 
 **WordPress core — CPTs, rewrites, canonical, mail**
 
@@ -383,6 +385,7 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - Reading a WS Form–linked Google Sheet from the server: use the add-on's credential, not a service account
 - WS Form REST submit from the CLI returns a bare 403 unless it carries `wsf_post_mode=submit`
 - WS Form `wsf_pre_render` runs at render AND at submit — the hook for runtime options and a hidden recipient
+- WS Form: `db_update_from_object($form, true, true)` re-creates the whole form with NEW group/section/field IDs
 
 **Fluent Forms**
 
@@ -2085,6 +2088,13 @@ Keep `$items[0]` (Bricks' Home item) so the element's home label and icon settin
 **Fix:** Style outline variants on their class: text and 2px border in the accent, `_background:hover` accent, `_typography:hover` on-accent (`_border` shape: `width {top,right,bottom,left}`, `style`, `color {raw}`). A rule that sets a button's full `border` shorthand (a parity layer, a reset) will override the class's border color at higher specificity; set width and style only.
 **First seen:** ETS, 2026-11-10 (Bricks 2.4.5, mpd-core Theme Style) — after converting ACSS `btn--primary` + outline to Bricks `primary`, the header's secondary button text measured `#ECEFF8` on a `#F4F4F4` band.
 
+### Bricks form error messages can't carry a link through `gettext`; inject them from `bricks/form/validate` instead
+**Symptom / When:** You want a Bricks form action's error (here the reset-password action's bare "Invalid password reset key") to say something useful and link somewhere. A `gettext_bricks` filter changes the wording, but the link shows up as literal `<a href="…">` text in the message box.
+**Why:** The action sets its error with `esc_html__( '…', 'bricks' )`, which escapes **after** translation, so any markup the filter returns gets entity-encoded. The error path has no filter either: `bricks/form/response` runs only in `finish()` on success, and errors leave through `maybe_stop_processing()` → `wp_send_json_error()`. `bricks/form/validate` runs before any action, a single validation error goes out unescaped, and `bricks.min.js` writes `data.message` with `innerHTML`.
+**Fix:** In `bricks/form/validate`, gate on `in_array( '<action>', $form->get_settings()['actions'] )`, re-run the action's own check (here `check_password_reset_key( $fields['form-field-key'], $fields['form-field-login'] )`), and append your HTML message to `$errors`. Bricks stops before the action runs. `esc_url()` anything dynamic. Give message links a color (`.brxe-form .message a { color: inherit }`) or they go site-link blue on the danger fill. Verify by POSTing the form over admin-ajax (shape in `02`, Bricks native Form) and reading the JSON.
+**First seen:** WCDP, 2026-10-13 (a 13-day-old new-account email link; reset keys expire after 24h).
+
+
 ## BricksExtras
 
 ### BricksExtras element `name` strips hyphens from the file basename
@@ -2970,6 +2980,13 @@ Copy the raw option, not `get_field()` output, which applies formatting (`new_li
 **Why:** Bricks' ACF provider walks `acf_get_field_groups()` and registers one tag per field **name** (`'acf_' . $field['name']`). A later group with the same name replaces the earlier entry, and the tag now resolves against that group's location: a CPT field read on a page where no such post exists returns empty. `get_dynamic_tags_list()` shows which definition won (label and group).
 **Fix:** Treat ACF field names as a site-wide namespace on any Bricks build: prefix them per group (`store_phone`, not `phone`). To repair after the fact, rename the field in its registration (the field KEY stays), migrate the meta in place (`UPDATE {$wpdb->postmeta} SET meta_key='store_phone' WHERE meta_key='phone' AND post_id IN (<that post type>)`, plus the `_phone` → `_store_phone` reference rows), update every `get_post_meta()` read, and flush caches.
 **First seen:** MMHN, 2026-09-06 — a store CPT group with bare `phone` / `city` / `state` / `zip` fields blanked the Site Options phone in the mobile header, an hour after the group registered.
+
+### ACF `date_picker` values (`Ymd`) render as the day before through `wp_date( strtotime() )`
+**Symptom / When:** A PHP surface (admin dashboard widget, custom tag) formats an ACF date field with `wp_date( 'l, F j', strtotime( $ymd ) )`. Every date shows one day early, so first-Wednesday meetings render as Tuesdays. No error, and the Bricks front end (which formats the same field its own way) is correct, so it looks like a data problem.
+**Why:** `date_picker` stores a bare `Ymd` string with no time or zone. `strtotime( '20261007' )` reads it as **00:00 UTC**, and `wp_date()` converts that into the site zone. Any site west of UTC lands on the previous evening.
+**Fix:** Parse in the site zone and format the object directly: `DateTimeImmutable::createFromFormat( '!Ymd', $ymd, wp_timezone() )->format( 'l, F j' )`. The `!` zeroes the unspecified fields. Grep new code for `strtotime(` on ACF dates.
+**First seen:** WCDP, 2026-09-30 (Site Manager dashboard event list).
+
 
 ## WordPress core — CPTs, rewrites, canonical, mail
 
@@ -4129,6 +4146,13 @@ token-check method before provisioning anything.
 **Why:** `wsf_pre_render` / `wsf_pre_render_<id>` is applied in `class-ws-form-public.php` (render) **and** in `WS_Form_Submit::db_form_object_read()` (submit, `class-ws-form-submit.php`), so rows injected there exist at both ends. The rendered page inlines the whole form definition, actions included, so anything injected at render is public.
 **Fix:** One filter. Rows are always injected (find the field by a `class_field_wrapper` marker, not by ID, since IDs change on a rebuild). The recipient is injected only when `wp_is_serving_rest_request()`, i.e. while handling the submit, so it never reaches the page (verified: address absent from the page source, present in the delivered mail). ⚠️ **WS Form does not validate a select's posted value against its options:** `field_77[]=Made-up value` was accepted. Treat select values as untrusted text.
 **First seen:** pkjsupport, 2026-10-07 (WS Form Pro 1.12.12) — a site dropdown fed by an options-page repeater, and the recipient read from site options.
+
+### WS Form: `db_update_from_object($form, true, true)` re-creates the whole form with NEW group/section/field IDs
+**Symptom / When:** Editing an existing WS Form from PHP. The form saves and renders fine, but action field mappings and conditional logic stop working, and every past submission shows blank in the viewer.
+**Why:** The third argument is `$new`. Passing `true` on an existing form keeps the form ID but inserts a fresh group, section and fields, deletes the old group, and leaves the old section and fields orphaned. Every ID-keyed reference breaks, including `wsf_submit_meta` (keys are `field_<id>`).
+**Fix:** Edit in place with `db_update_from_object( $o, true, false )`. Recovery: re-key `wsf_submit_meta.meta_key` / `field_id` old → new for that form, then delete the orphaned section, fields and their meta. Back up the submit tables first. Two more traps in the same API: `WS_Form_Field::db_create( $next_sibling_id )` takes a sibling **field ID**, not a position (passing `4` fatals with "Unable to determine sort index"); and an action's `post( $form, $submit, $config )` wants the whole action row (`['id'=>…,'meta'=>[…]]`), because `get_config()` reads `$config['meta'][$key]`.
+**First seen:** WCDP, 2026-11-13 (wiring a Constant Contact action; 10 prior submissions re-keyed).
+
 
 ## Fluent Forms
 

@@ -1086,6 +1086,9 @@ Password field with the eye toggle (an entry in `settings.fields[]`):
 ```
 Renders `.password-input-wrapper > button.password-toggle`. `rememberme` and `html` field types take `'width' => '50'` for a half-width pair. Importing the SVG attachments from WP-CLI needs `wp --user=<admin> media import` (`03`).
 
+**AJAX submit, for verifying a form without a browser** (verified — WCDP, 2026-10-13, Bricks 2.4.x, by request against a live reset-password form): POST to `/wp-admin/admin-ajax.php` with `action=bricks_form_submit`, `postId` (the page), `formId` (the form element's id), `nonce` (`bricksData.formNonce` from the page source), and each field as `form-field-<fieldId>`. The response is JSON; errors arrive as `success:false` with `data.message`.
+
+
 ## WS Form choice field — radio chip row (verified — Clemente, 2026-08-25, WS Form Pro 1.12.6; read back from a working radio field, then built against and rendered)
 
 A choice field's rows live in `meta.data_grid_<type>`. With the single-column default the label **is** the submitted value; to separate them, add a second column and name the columns by index:

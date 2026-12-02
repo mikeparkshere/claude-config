@@ -354,6 +354,13 @@ Write-only routes confirmed this way: `PATCH /webapps/{id}/settings/php` (PHP ve
 **First seen:** VMG, 2026-07-14 — renewal billing on a live subscription had no guaranteed heartbeat.
 **Addendum (MMHN, 10/08/2026): a full-page cache makes this every WooCommerce site's problem, not just billing.** With RunCache (or any page cache) serving anonymous views without PHP, almost nothing triggers WP-Cron overnight. That starves Woo's Action Scheduler, scheduled emails and **Duplicator schedules** (its runner also starts from a PHP request). Same fix, on every cached Woo site. Body for `POST /servers/{id}/cronjobs`: `label, username, command, minute, hour, dayOfMonth, month, dayOfWeek` (see the split-fields entry); log stderr to `~/cron-logs/<app>.log`. **Clean proof:** set `DISABLE_WP_CRON` first, so visits can't confound it, then watch a recurring hook's next timestamp (e.g. `action_scheduler_run_queue`) advance across the job's run.
 
+### The RunCloud panel's WP-Cron toggle creates a second cron job beside a hand-rolled crontab line
+**Symptom / When:** A new webapp gets its crontab line per the fleet tier. Cron works, but events run more often than the tier intends.
+**Why:** Enabling WP-Cron handling in the panel creates a RunCloud-managed job (`rc-wpcron-<app>-<id>`, every 5 min, output to `/dev/null`) in `/etc/cron.d/runcloud-<user>`, independent of the user crontab. RunCloud jobs discard output, so dead ones (for since-removed webapps) fail silently for months.
+**Fix:** One mechanism per site. Where the box uses a hand-rolled crontab, delete the `rc-wpcron-*` job (panel, or `DELETE /servers/{id}/cronjobs/{job}`). On any add or remove of a webapp, read `/etc/cron.d/runcloud-<user>` too.
+**First seen:** WCDP, 2026-09-30 (the same check found two dead jobs for removed webapps).
+
+
 ## Cloudflare
 
 ### A DNS record flipped to proxied needs Universal SSL **active** first — and a zone-scoped token can't read cert status
@@ -448,6 +455,13 @@ Cloudflare's "you have been blocked", not WordPress's. A real browser login pass
 **Why:** The template's request-URL wildcard is `https://www.*`, so plain-http requests never match. They fall through to the origin, and RunCloud's nginx has no vhost for `www` (only the apex is attached to the webapp), so the default server answers 404.
 **Fix:** Edit the one rule. There's no need for a second one. Match `*://www.<domain>/*` and target `https://<domain>/${2}`, 301, with **Preserve query string** on. Or use a custom filter (`http.host eq "www.<domain>"`) with a dynamic target `concat("https://<domain>", http.request.uri.path)`. Either way it's one hop from http or https. Verify with `curl -sL -w '%{num_redirects} %{url_effective}' http://www.<domain>/about/`, which should show `1` and the https apex. No RunCloud domain or extra certificate is needed: the edge answers, and Universal SSL already covers `www`.
 **First seen:** Nametank, 2026-10-20.
+
+### A Cloudflare zone left pending is purged — re-add it, and check delegation at the right registry
+**Symptom / When:** Weeks after adding a domain to Cloudflare (nameservers never switched because the registrar was locked), you go to create a zone-scoped API token and the zone isn't selectable; the old zone-scoped token returns 9109.
+**Why:** Cloudflare deletes zones that stay pending. The re-added zone may or may not get the same nameserver pair. A zone-scoped token can't exist before its zone does, and a token without Zone Edit can't call `PUT /zones/{id}/activation_check` (9109); the dashboard's "Check nameservers now" button can.
+**Fix:** Re-add the domain in the dashboard (Free, **Bot Preference Sync off**, since it copies account-level AI-bot and managed-robots.txt preferences into the zone), then mint the token. Compare the imported records with `dig @8.8.8.8` before anything else. Imports come back **proxied** for A/CNAME, so set them DNS-only for the switch, and keep mail hosts and Mailgun's `email.<sub>` CNAME DNS-only for good. To see whether a registrar change has reached the registry, ask the TLD's own server, not `a.gtld-servers.net` (which only serves `.com`/`.net`): `dig +norec NS <domain> @$(dig +short NS org. | head -1)`. Also run a redirect verifier against the **canonical** host; against the apex every row "fails" because the first hop is apex → www.
+**First seen:** WCDP, 2026-11-16 (the zone created at go-live was gone; the registry delegated ~25 minutes after the registrar save).
+
 
 ## Cutover
 
@@ -729,6 +743,13 @@ getfacl -R docs | grep effective # expect #effective:---
 Any file added later must be locked the same way; the mode is the only proven control. An origin lock needs an OLS-native or Cloudflare-side mechanism, proved with a `.php` canary direct to the origin IP. **Also: don't carry the dev `.claude/settings.local.json` to production** — a dev allowlist (it held `Bash(cd *)`) outlives the move and pre-approves commands that the live-site gate exists to stop.
 **First seen:** WCDP, 2026-09-30 — project docs (`CLAUDE.md`, `docs/`, `assets/`, `mockups/`, `.claude/`) copied into the OLS web root at 700/600 → `/CLAUDE.md` 403, every other path 404 (cache-busted); the ACL mask re-widening was caught by `getfacl` after the `users-rc` `setfacl`.
 
+### LiteSpeed Cache needs a daily purge when page content is computed from today's date
+**Symptom / When:** A page cache with a long TTL (LSCache's default is 7 days) in front of anything that changes at midnight with no post save: "upcoming" event lists, a "this event has passed" note, an election cycle flipping from live to concluded. The cached page keeps showing yesterday until something else purges it.
+**Why:** LSCache purges on post saves (plus the ACF options-page gap in `03`). A date rollover fires no hook.
+**Fix:** A daily cron in the core plugin calling `do_action( 'litespeed_purge_all' )` just after midnight site time (`new DateTimeImmutable( 'tomorrow 00:05', wp_timezone() )`). On a site with `DISABLE_WP_CRON` it fires on the next crontab tick. Verify the event reschedules (`wp cron event list --hook=<hook>`: next run tomorrow, not overdue). On 7.9.3 the fresh-install defaults were already safe for OLS (ESI, guest mode, crawler, every `optm-*`, image optimization and CDN all off); only form/login exclusions, `cache-rest` off and `purge-upgrade` on were changed.
+**First seen:** WCDP, 2026-11-16.
+
+
 ## Performance
 
 ### ShortPixel on Bricks behind Cloudflare: use `deliverWebp=1` (Global `<picture>`) and leave SPIO's own CDN off
@@ -809,6 +830,7 @@ and **`optimizePdfs` on**. The bulk run that followed compressed all 46 PDFs (34
 **Values:** `deliverWebp` 1 = Global `<picture>` (output buffer), 2 = WP-hooks `<picture>`, 3 = `.htaccess`. `resizeType` `inner` = Contain
 (both sides within the box, the usual "max 1920"), `outer` = Cover. Heartbeat-style `max` values aren't involved here.
 **First seen:** Nativity, 2026-11-21 (6.6.2). The PDFs turned out fine on review, and Michael kept PDF optimization on by choice.
+**Extended (WCDP, 2026-11-16, 6.5.6) — two more silent no-ops from WP-CLI, switching `deliverWebp` 3 → 2.** (1) Changing `deliverWebp` away from 3 does **not** remove the `.htaccess` rewrite rules by itself; until they're gone, images still vary by `Accept` with no `Vary` header, which a CDN must not cache. (2) `\ShortPixel\Helper\UtilHelper::alterHtaccess( false, false )`, the call that removes them, **returns silently under WP-CLI** when `insert_with_markers()` isn't loaded (it logs a warning to SPIO's own log and exits). `require_once ABSPATH . 'wp-admin/includes/misc.php';` and `file.php` first, then grep the three `.htaccess` files (root, `wp-content/`, `uploads/`) for the emptied `ShortPixelWebp` block. Because settings persist on shutdown, read `spio_settings` back in a second command, not the same `wp eval`.
 
 ### ShortPixel — WebP/AVIF images don't render in Outlook desktop, and there's no JPEG to fall back to
 **Symptom / When:** Images are blank or broken boxes in Outlook desktop (Windows) email, but fine in Gmail and Apple Mail. Site media is served as `.webp` / `.avif`.
@@ -907,6 +929,19 @@ auth key.
 **Fix:** after any Duplicator deactivate, `wp plugin get duplicator-pro --field=status` and repeat until `inactive`. On a staging copy of a
 site with remote schedules, also check that `active_plugins` in the DB has no `duplicator-pro`.
 **First seen:** Nativity, 2026-11-21 (both hosts, during cutover).
+
+### OpenLiteSpeed ignores Duplicator's `.htaccess` deny — local archives in `wp-content/duplicator-backups/` are downloadable
+**Symptom / When:** Duplicator Pro on an OpenLiteSpeed box. Its backups folder carries a deny `.htaccess` and an `index.php`, so it looks protected.
+**Why:** OLS reads `.htaccess` for rewrites only, not access rules (on the hybrid stack nginx serves `.zip` itself, see the addendum in RunCloud; on OLS the deny is never enforced at all). A probe `.zip` in `duplicator-backups/tmp/` served **200**. Remote-only schedules still build the archive locally first.
+**Fix:** `chmod -R go-rwx wp-content/duplicator-backups`. The probe and the directory then return 404, and Duplicator (running as the site user) still validates its local storage. The folder's default ACL makes new children `o+r`, which is harmless only while other users can't enter the top directory. After a scheduled run the top directory was seen at **750**, which still blocks the web server because group is the site user only and other is `---`. Check the mode (and a cache-busted probe) after the first scheduled run and after every Duplicator update.
+**First seen:** WCDP, 2026-11-16; re-checked 2026-12-01.
+
+### Duplicator Pro 5's "Duplicator Cloud" storage can't be deleted
+**Symptom / When:** Cleaning up storages; `AbstractStorageEntity::delete()` returns `false` with no message, and the row stays.
+**Why:** `isDeletable()` is `!isCreateOnInstall()`. Duplicator Cloud (`storage_type` 17), like the default local storage, is created on install and recreated if missing.
+**Fix:** Leave it. It does nothing unless a schedule points at it. Check `storage_ids` on the schedule entities instead.
+**First seen:** WCDP, 2026-11-16.
+
 
 ## Email delivery
 
