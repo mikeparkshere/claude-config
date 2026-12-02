@@ -234,20 +234,19 @@ moved into the crontab and deleted by API, so no cron.d file exists; verified ac
 entries), jbm003 (1), parkshere2022 (1), vtla0225 (2). **A removal is an outage only if the removed lines weren't already
 running from `/etc/cron.d`.** On a box already on managed cron they are usually stale duplicates, which is exactly what the
 agent targets. Restoring them brings back double runs, and the next sync wipes them again. **jbm002, checked 2026-12-02:**
-no outage. The managed file has 19 lines, every `DISABLE_WP_CRON` site has a managed job, and no site had an event >15 min
-overdue. The backup itself (root) wasn't read, so "duplicates" is inferred. jbm003 and vtla0225 haven't been checked yet:
-compare the agent backup against `/etc/cron.d/runcloud-<user>` before restoring anything. Overdue `wp cron event list` dates
-understate an outage; syslog `(runcloud) CMD` lines are the real record.
-⚠️ **RunCloud appends `>> /dev/null 2>&1` to every managed job's command**, and that `2>&1` comes last, so it overrides a
-flat `2>>log` or `>>log 2>&1` in the command. Those logs stay empty forever (tested on jbm002, 2026-12-02). Wrap the
-command so the redirect sits inside a group: `{ <cmd> 2>>/home/runcloud/cron-logs/<app>.log; }`.
+no outage. The wipe **ended 7.5 months of double WP-Cron runs**: `/var/mail/runcloud` shows the hand-rolled lines running
+~2,304 jobs a day alongside `cron.d` from 2026-04-01 until 11/17 06:40. jbm003 and vtla0225 haven't been checked yet:
+compare the agent backup (or the user's `/var/mail` cron subjects) against `/etc/cron.d/runcloud-<user>` before restoring
+anything. Overdue `wp cron event list` dates understate an outage; syslog `(runcloud) CMD` lines are the real record.
+⚠️ **RunCloud adds `>> /dev/null 2>&1` to a managed command only when the command has no redirect of its own**
+(observed jbm002, 2026-12-02; trigger unconfirmed). Write the log redirect so it's right either way:
+`{ <cmd> >/dev/null 2>>/home/runcloud/cron-logs/<app>.log; }`, and check the cron.d line (the API `command` never shows the
+suffix). KB 04 has the detail. jbm002's 15 jobs use this form as of 2026-12-02.
 **parkshere2022 / 238586 uses a different mechanism, deliberately (decided 2026-09-10):** RunCloud-managed cron
 jobs by API (`/etc/cron.d/runcloud-<user>`, `php<ver>rc … wp-cron.php`, `*/10` staggered by minute digit, Woo sites
 `*/5`), not a hand-rolled crontab — two system users, panel visibility and RAM headroom all favor it. Adopt the
-jbm001 *ideas* there, not the file: stderr → `~/cron-logs/<app>.log` (⚠️ **the flat form those jobs use is blind; see the
-appended-suffix note above.** Clemente 200747 and XIT 187337 use `2>>log`, and the tamper checks 212066, 212375 and 213137
-use `>>log 2>&1`. All likely log nothing, so the tamper checks may be silent. Confirm against parkshere2022's
-`/etc/cron.d/runcloud-runcloud` and re-PATCH to the braced form. Clemente job 200747 set the pattern — its staging twin 200748 was deleted with the staging webapp 2026-11-01; Punch 187333 retrofitted 2026-10-06 (deleted with `app-punch` 2026-11-16) and XIT 187337 2026-10-16, by PATCH, which needs the full job body —
+jbm001 *ideas* there, not the file: stderr → `~/cron-logs/<app>.log` (the flat `2>>log` / `>>log 2>&1` forms on Clemente 200747, XIT 187337 and tamper checks 212066/212375/213137 are probably
+fine, since they already contain a redirect and so likely get no suffix. Confirm once against that box's cron.d. Clemente job 200747 set the pattern — its staging twin 200748 was deleted with the staging webapp 2026-11-01; Punch 187333 retrofitted 2026-10-06 (deleted with `app-punch` 2026-11-16) and XIT 187337 2026-10-16, by PATCH, which needs the full job body —
 `label`, `username`, `command`, `minute`/`hour`/`dayOfMonth`/`month`/`dayOfWeek`, `enabled`;
 9 of the 11 WP-Cron jobs still discard stderr, as counted from the API 2026-11-16 (the box's other 2 jobs are flat-site tamper checks, which log) — retrofit is an open item) and tier only where a queue actually lags.
 ⚠️ **To turn a cron job on or off, use `PATCH /servers/{id}/cronjobs/{id}/status`, not `enabled`** (found 2026-11-08,
