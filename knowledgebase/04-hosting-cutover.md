@@ -336,11 +336,27 @@ Write-only routes confirmed this way: `PATCH /webapps/{id}/settings/php` (PHP ve
 
 ## Cron
 
-### The RunCloud panel OWNS the user crontab — `crontab -e` edits are transient
-**Symptom / When:** A hand-edited crontab entry reverts, or a cron fix "doesn't stick."
-**Why:** RunCloud stores cron jobs in its own DB and **rewrites the user crontab from it**. Anything added by hand is living on borrowed time.
-**Fix:** Always fix cron via the API or the panel — never `crontab -e`. A PATCH syncs to the live crontab within seconds.
+### The RunCloud panel OWNS its own cron jobs — fix those through the API, not `crontab -e`
+**Symptom / When:** A hand-edited cron entry reverts, or a cron fix "doesn't stick."
+**Why:** RunCloud stores its cron jobs in its own DB and writes them out from there. ~~It rewrites the user crontab from it.~~ **Corrected 2026-12-02:** current agents write managed jobs to `/etc/cron.d/runcloud-<user>`, not to the user crontab (observed: deleting the last managed job removed that file within seconds). Treat that file as RunCloud's: change its jobs through the API. The user crontab is a separate mechanism, and the agent now *deletes* its job lines under one condition (next entry).
+**Fix:** Change a RunCloud-managed job through the API or the panel. A PATCH syncs within seconds. A box that deliberately runs a hand-rolled user crontab instead must follow the next entry, or it loses that crontab.
 **First seen:** 2026-07-14.
+
+### The RunCloud agent deletes a hand-rolled user crontab whenever that user also has a RunCloud-managed job
+**Symptom / When:** WP-Cron silently stops on **every site on the box at once**. `crontab -l` still shows its comments, but no job lines and no `PATH=` line. Pages stay 200, and per-site cron stderr logs stay quiet (empty on success *and* when nothing runs). It went unnoticed for 16 days, including on a live WooCommerce shop, and turned up only during an unrelated post-update check.
+**Why:** RunCloud agent 2.21.x (rolled out 2026-11-17) added `cronjob.CleanLegacyCrontabs`. It assumes any line in a user's own crontab is a leftover from RunCloud's old crontab-based job storage. If `/etc/cron.d/runcloud-<user>` holds **any** managed job (a weekly logrotate created in the panel was enough), it backs up and removes every non-comment line of that user's crontab and keeps the comments. It runs **at agent startup and on cron-job sync events**: a `DELETE /servers/{id}/cronjobs/{job}` call triggered it on the spot. The agent restarts every few days (~06:xx UTC on the boxes seen), so a plain restore doesn't last.
+**Diagnose:**
+- `journalctl` (root) for `[CRON-CLEANUP] removed N legacy cron entries for user X (backup: …)`, or the same text in the RunCloud activity log, `GET /servers/{id}/logs` (no root needed; the workspace token can sweep every server in one loop). `legacy crontab left untouched at startup (no live /etc/cron.d state)` is the healthy line.
+- The agent's backup of what it removed is under `/RunCloud/Packages/RunCloudAgent/cron-backups/<user>-<YYYYMMDD-HHMMSS>.crontab` (root-only). Diff it against your own crontab backup before restoring.
+- Date the outage from syslog `(<user>) CMD` lines, not from `wp cron event list`. On the box seen, the most-overdue event showed only 3 days for a 16-day outage. Why it understated isn't established, so don't trust it to date an outage.
+**Fix:** One mechanism per **user**, not per site. On a box that runs a hand-rolled crontab:
+1. Move every RunCloud-managed job for that user into the crontab, with a comment saying why. Refresh the crontab backup in the same edit.
+2. Delete the managed jobs by API. RunCloud removes `/etc/cron.d/runcloud-<user>` once it's empty. **The delete re-triggers the wipe**, so restore from the backup right after the call.
+3. Prove it: restart the agent (`systemctl restart runcloud-agent`, root) and look for the `left untouched` line plus an unchanged `crontab -l`, then a fresh `CMD` line in syslog.
+4. Never create a panel or API cron job for that user again (including the panel's WP-Cron toggle; see the `rc-wpcron-*` entry below). One job brings the wipe back.
+The other direction also works: move every job into RunCloud-managed cron. That's RunCloud's apparent direction and survives future agent changes, at the cost of inline comments.
+**Detection gap:** nothing alerts on a crontab that loses its jobs. A watchdog that counts `crontab -l` job lines, or alerts on overdue `wp cron event list` items, must run from somewhere the agent can't remove: a root crontab, a systemd timer, or another box.
+**First seen:** JBM fleet, 2026-12-02 — the agent removed 11 lines (all WP-Cron plus a mail monitor) on 2026-11-17, triggered by a single panel-created logrotate job. The same day's rollout removed lines on four other servers (19, 2, 1 and 1 entries).
 
 ### RunCloud cron POST/PATCH takes SPLIT schedule fields, not the `time` string GET returns
 **Symptom / When:** You send `"time": "*/5 * * * *"` — because that's exactly what GET returned — and it fails.
@@ -358,6 +374,7 @@ Write-only routes confirmed this way: `PATCH /webapps/{id}/settings/php` (PHP ve
 **Symptom / When:** A new webapp gets its crontab line per the fleet tier. Cron works, but events run more often than the tier intends.
 **Why:** Enabling WP-Cron handling in the panel creates a RunCloud-managed job (`rc-wpcron-<app>-<id>`, every 5 min, output to `/dev/null`) in `/etc/cron.d/runcloud-<user>`, independent of the user crontab. RunCloud jobs discard output, so dead ones (for since-removed webapps) fail silently for months.
 **Fix:** One mechanism per site. Where the box uses a hand-rolled crontab, delete the `rc-wpcron-*` job (panel, or `DELETE /servers/{id}/cronjobs/{job}`). On any add or remove of a webapp, read `/etc/cron.d/runcloud-<user>` too.
+⛔ **Since 2026-11-17 this matters far more than double runs:** any managed job for the user makes the agent delete the whole hand-rolled crontab (entry above), and the delete call itself triggers that once more. Restore from the crontab backup straight after removing it.
 **First seen:** WCDP, 2026-09-30 (the same check found two dead jobs for removed webapps).
 
 

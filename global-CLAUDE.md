@@ -209,7 +209,8 @@ roster verified against `crontab -l` and every wp-config 2026-11-13):
 - **5 min** — app-ahml (production, digits 2/7), app-fmed (heaviest event load, digits 4/9).
 - **10 min** (brochure) — expert-t 0, bbbrave 1, app-highland 3, holdingspace 5, app-wcdems 6 (added
   2026-09-30), morristow 8. Removed: fmnb25 (offboarded 2026-09-06), mediof.
-- Also in the crontab: the hourly `mail-monitor` (`:47`, mpd-mu-plugins) — not WP-Cron, reads the Mailgun API.
+- Also in the crontab: the hourly `mail-monitor` (`:47`, mpd-mu-plugins) — not WP-Cron, reads the Mailgun API —
+  and the weekly `logrotate` of `~/wp-logs/` (Sun 04:30; moved in from RunCloud job 185157 on 2026-12-02).
 
 Command form: `/usr/local/bin/wp cron event run --due-now --quiet --path=<webapproot>` (no `cd`).
 **The 10-minute digits are now full** (0/1/3/5/6/8; 2/4/7/9 belong to the 5-minute tier). The next site
@@ -222,6 +223,16 @@ stale and missing app-highland entirely — restoring from it would have silentl
 production site (WP-Cron is disabled site-side, so nothing would have picked up the slack). Verify with
 `diff <(crontab -l) ~/cron-handrolled.bak`.
 New webapp → add `DISABLE_WP_CRON` + a crontab line in the matching tier.
+⛔ **The RunCloud agent deletes hand-rolled user crontab jobs (since 2026-11-17).** Agent `cronjob.CleanLegacyCrontabs`
+runs at startup **and on cron-job sync events**. When `/etc/cron.d/runcloud-<user>` holds any RunCloud-managed job, it
+treats every non-comment line of that user's own crontab as "legacy". It backs them up to
+`/RunCloud/Packages/RunCloudAgent/cron-backups/` (root) and removes them, keeping comments. Log line:
+`[CRON-CLEANUP] removed N legacy cron entries` (journald + `GET /servers/{id}/logs`). jbm001 lost all WP-Cron
+2026-11-17 → 2026-12-02 (16 days, unnoticed). **Fix on jbm001 (2026-12-02):** the one managed job (logrotate, 185157)
+moved into the crontab and deleted by API, so no cron.d file exists; verified across an agent restart ("left untouched").
+**Never create a panel/API cron job for user `runcloud` on jbm001; it re-arms the wipe.** Same event hit jbm002 (19
+entries), jbm003 (1), parkshere2022 (1), vtla0225 (2): unrestored as of 2026-12-02. Overdue `wp cron event list` dates
+understate an outage; syslog `(runcloud) CMD` lines are the real record.
 **parkshere2022 / 238586 uses a different mechanism, deliberately (decided 2026-09-10):** RunCloud-managed cron
 jobs by API (`/etc/cron.d/runcloud-<user>`, `php<ver>rc … wp-cron.php`, `*/10` staggered by minute digit, Woo sites
 `*/5`), not a hand-rolled crontab — two system users, panel visibility and RAM headroom all favor it. Adopt the
