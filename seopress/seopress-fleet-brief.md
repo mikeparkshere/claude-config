@@ -499,6 +499,29 @@ Rank Math-owned base graph with core-injected Person/Breadcrumb/BlogPosting. Sam
 - **Business Manager lockout verified over HTTPS:** no controls render. SEOPress's admin CSS/JS still load for the role, and its
   per-post REST routes need only `edit_post`, so the UI lock isn't a capability lock. Accepted for trusted internal staff.
 
+### 7g. Measured: Highland Home Modernization, 2026-12-02
+
+Seventh port, the smallest: 8 indexable URLs, 16 post-meta values, 3 redirects, Rank Math scoped to sitemap/redirects/404
+(schema module off, all JSON-LD from `highland-core/inc/schema.php`). Same box as AHML (§7e, jbm001 OLS); its
+`port.php` ran unchanged, `head_capture.py` gained a JSON-LD content hash and `X-Redirect-By`. TAB method: staged captures
+**0 differences**, **7.4-second** flip. Artifacts: jbm001 `~/backups/app-highland/seopress-2026-12-02/`; plan
+`app-highland/docs/seopress-migration.md`.
+
+- **SEOPress scrapes the page body for a description when none is set.** Rank Math printed none. On Bricks login pages
+  that produced `Welcome Log in to your account` as meta, OG and X descriptions. Fix: return `''` from
+  `seopress_titles_desc`, `seopress_social_og_desc` and `seopress_social_twitter_card_desc` on a singular view with no
+  `_seopress_titles_desc` (an empty value suppresses each tag). Archives keep their configured description.
+- **Unattached media pages redirect home with a hard-coded 302** (`inc/functions/options-advanced.php`; parented ones
+  get 301). Rank Math sent 301. `wp_redirect_status` → 301 when `is_attachment()`.
+- **Archive-only CPT in the sitemap:** `seopress_sitemaps_single_query` → `post__in [0]` for that path. The archive
+  `<loc>` is printed before the singles query, so the child sitemap keeps exactly the archive URL.
+- **Rank Math's child sitemap URLs keep working.** SEOPress's `([^/]+?)-sitemap([0-9]+)?\.xml$` rule answers
+  `page-sitemap.xml` as well as `page-sitemap1.xml`, so children already known to Search Console don't 404.
+- **Pre-writing the default share image before activation is safe.** Activation `add_option()`s only missing options,
+  so the written `seopress_social_option_name` (and the four configured ones) kept their values and autoload.
+- No OG/X tags on 404s under SEOPress (Rank Math printed them). Accepted.
+- Capture-tool note: SEOPress builds `rel=prev/next` from the request, so a `?cb=` cache-buster shows up in them. Artifact.
+
 ---
 
 ## 8. Decision inputs
