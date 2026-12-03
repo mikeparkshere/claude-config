@@ -239,7 +239,9 @@ no outage. The wipe **ended 7.5 months of double WP-Cron runs**: `/var/mail/runc
 removed 11/17 06:04 (backup `runcloud-20261117-060411.crontab`, root-only, line itself unread). It was none of the 3 `cron.d`
 jobs: wp-cron hit 144/day (every 10 min) both sides of 11/17 with no doubling before, Action Scheduler clean mailed 11/22 + 11/29,
 Bricks CSS regen ran 11/30 05:00, Duplicator built daily. Likely a stale mirror from an old agent build. Nothing to restore.
-Only app-jbm26 disables WP-Cron on that box. vtla0225 hasn't been checked yet:
+Only app-jbm26 disables WP-Cron on that box. **parkshere2022, checked 2026-12-03: no outage.** The backup
+(`runcloud-20261117-064508.crontab`, readable there with `sudo -n cat`) holds only the crontab header and a `PATH=` line
+from 06/11/2026, so no job was removed. All 10 active WP-Cron sites showed 0 overdue events. vtla0225 hasn't been checked yet:
 compare the agent backup (or the user's `/var/mail` cron subjects) against `/etc/cron.d/runcloud-<user>` before restoring
 anything. Overdue `wp cron event list` dates understate an outage; syslog `(runcloud) CMD` lines are the real record.
 ⚠️ **RunCloud adds `>> /dev/null 2>&1` to a managed command only when the command has no redirect of its own**
@@ -249,10 +251,10 @@ suffix). KB 04 has the detail. jbm002's 15 jobs use this form as of 2026-12-02.
 **parkshere2022 / 238586 uses a different mechanism, deliberately (decided 2026-09-10):** RunCloud-managed cron
 jobs by API (`/etc/cron.d/runcloud-<user>`, `php<ver>rc … wp-cron.php`, `*/10` staggered by minute digit, Woo sites
 `*/5`), not a hand-rolled crontab — two system users, panel visibility and RAM headroom all favor it. Adopt the
-jbm001 *ideas* there, not the file: stderr → `~/cron-logs/<app>.log` (the flat `2>>log` / `>>log 2>&1` forms on Clemente 200747, XIT 187337 and tamper checks 212066/212375/213137 are probably
-fine, since they already contain a redirect and so likely get no suffix. Confirm once against that box's cron.d. Clemente job 200747 set the pattern — its staging twin 200748 was deleted with the staging webapp 2026-11-01; Punch 187333 retrofitted 2026-10-06 (deleted with `app-punch` 2026-11-16) and XIT 187337 2026-10-16, by PATCH, which needs the full job body —
+jbm001 *ideas* there, not the file: stderr → `~/cron-logs/<app>.log` (the flat `2>>log` / `>>log 2>&1` forms on Clemente 200747, XIT 187337 and tamper checks 212066/212375/213137 are
+fine: checked against that box's cron.d 2026-12-03, and **no line there carries the suffix**, redirect or not. Clemente job 200747 set the pattern — its staging twin 200748 was deleted with the staging webapp 2026-11-01; Punch 187333 retrofitted 2026-10-06 (deleted with `app-punch` 2026-11-16) and XIT 187337 2026-10-16, by PATCH, which needs the full job body —
 `label`, `username`, `command`, `minute`/`hour`/`dayOfMonth`/`month`/`dayOfWeek`, `enabled`;
-9 of the 11 WP-Cron jobs still discard stderr, as counted from the API 2026-11-16 (the box's other 2 jobs are flat-site tamper checks, which log) — retrofit is an open item) and tier only where a queue actually lags.
+8 of the 10 active WP-Cron jobs still discard stderr (eadoor, etbauer, larockauk, larockaus, libertywear, oakham, tdh, woodruff), as counted from the API 2026-12-03; the box also has 3 flat-site tamper checks, which log, and the disabled app-eamill job 187338. app-wppunch (test fixture, no job by design) was deleted 2026-12-03. Retrofit is an open item) and tier only where a queue actually lags.
 ⚠️ **To turn a cron job on or off, use `PATCH /servers/{id}/cronjobs/{id}/status`, not `enabled`** (found 2026-11-08,
 Punch 187333, since deleted). `"enabled": false` or `0` in the full-body PATCH returns *"successfully updated"* and changes nothing.
 `/status` takes no body and **flips** the job, so read `enabled` back with a GET after the call (and check that the line

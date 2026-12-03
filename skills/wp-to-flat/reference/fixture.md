@@ -13,10 +13,21 @@ Before a session works against the fixture, confirm it's still in this state. If
 | No outbound mail | mu-plugin returns `false` from `pre_wp_mail` and logs the attempt; test with `wp eval 'var_dump(wp_mail(...));'` |
 | No cron | `DISABLE_WP_CRON` true and no RunCloud cron job for the webapp |
 | No analytics | the SEO or analytics plugin's tracking turned off; rendered pages carry no tag ID |
-| No backups out | backup plugin schedules deactivated (they carry the original's remote storage credentials) |
+| No backups out | backup plugin **deactivated**, not just its schedules (schedules carry the original's remote storage credentials; see the Duplicator loop note below) |
 | Own object-cache namespace | RunCloud Hub `wp-content/rcwp-redis-config.php` set to the fixture's domain and its own prefix (see below) |
 
 Basic auth isn't required (Michael, 11/13/2026): these are low-traffic brochure sites with nothing to hide beyond search.
+
+**Status: no fixture is standing (retired 12/03/2026).** The first one ran 11/14 → 12/03 and was deleted when
+future ports moved to other boxes; its source archive is kept with that project's backups. Restore a fresh one, on the box
+where the next port happens, when the scripts need re-validating.
+
+⚠️ **Duplicator loop on a restored copy (found 12/03/2026).** A Duplicator backup carries its own package record as it
+stood mid-build (status 20, in progress). Restored, the worker keeps chaining itself through
+`admin-ajax.php?action=duplicator_process_worker`, about one PHP request a second, from the box's own IP, indefinitely.
+`DISABLE_WP_CRON` doesn't stop it and turning off the schedule doesn't either. Signature: a flood of self-IP 499s on that
+action in the copy's nginx access log. Fix: deactivate the backup plugin as part of the lockdown, and check the access log
+an hour after the restore.
 
 ## Restoring one (first done 11/14/2026)
 
