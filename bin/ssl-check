@@ -12,11 +12,13 @@ Flags any webapp on THIS RunCloud server whose origin cert would fail silently:
 Box identity: ~/.fleet-host, else hostname, matched to the RunCloud server name, else a
 local IP (hostname -I) matched to the server's ipAddress. No third-party lookups.
 Token: ~/.runcloud/token, else ~/.runcloud-token (export form). Never printed.
+A webapp with no RunCloud SSL record answers /ssl with 403 "SSL not installed!": read as "no record"
+(found mpd2025_01, 2026-12-03, where it crashed the whole run).
 
 Usage: ssl-check [--days N] [--all]    (--all also lists healthy certs)
 Exit: 0 clean or skipped, 1 something flagged.
 """
-import argparse, datetime as dt, json, os, re, socket, subprocess, sys, urllib.request
+import argparse, datetime as dt, json, os, re, socket, subprocess, sys, urllib.error, urllib.request
 
 BASE = "https://manage.runcloud.io/api/v3"
 HOME = os.path.expanduser("~")
@@ -119,7 +121,15 @@ def main():
 
     for app in apps:
         wid, wname = app["id"], app["name"]
-        ssl = api(tok, f"/servers/{sid}/webapps/{wid}/ssl")
+        try:
+            ssl = api(tok, f"/servers/{sid}/webapps/{wid}/ssl")
+        except urllib.error.HTTPError as e:
+            # A webapp with no SSL record answers 403 {"message": "SSL not installed!"}, not 404.
+            # Treat it as "no record" so the live-cert check below can still flag UNTRACKED.
+            if e.code == 403 and "not installed" in e.read().decode(errors="replace").lower():
+                ssl = {}
+            else:
+                raise
         # Two shapes: basic (one record) or advanced (data: [{name, ssl}]); else not installed.
         if isinstance(ssl.get("data"), list):
             pairs = [(d.get("name"), d.get("ssl")) for d in ssl["data"]]
