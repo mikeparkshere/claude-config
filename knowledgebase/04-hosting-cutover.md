@@ -1151,6 +1151,25 @@ wp db query "SELECT id,status,ROUND(progress) pct,flags,created,archive_name \
 **Why:** The webapp resource owns the vhost, the webroot, the SSL cert, the panel NGINX configs and the webapp's own log files; it does not own the database, the database user or RunCloud cron jobs, which are separate resources. The directory removal is asynchronous — the webroot was still on disk right after the 200 and gone a few seconds later.
 **Fix:** Archive first (DB export + webroot tarball outside every webroot, mode 600). Then `DELETE …/cronjobs/{id}`, `DELETE …/webapps/{w}`, `DELETE …/databases/{id}` and `DELETE …/databaseusers/{id}`, re-listing each collection after its delete; then the DNS record. Look up ids by name first and assert the name before each delete. Verify the surviving webapp afterward (`00` → After the harvest, rule 3, has the full order).
 **First seen:** Clemente, 2026-11-01 — staging webapp retired after the go-live harvest; the DB and DB user would have been left behind. *(Tier 2 site, master project section, unharvested.)*
+**Addendum (parkshere2022, 2026-12-03): it has since cascaded three times, so don't assume either way.** The app-punch delete
+(2026-11-16) and both deletes on 2026-12-03 (a test fixture and a flat-conversion rollback) each logged `Deletion of Database …
+completed` and `Deletion of Database User … completed` within ~2 s of the webapp, and both ids then returned 404. That
+matches the general cascade entry earlier in this file, and it contradicts the 2026-11-01 observation above. Whether RunCloud
+changed the behavior or the cases differed is unknown. The rule stays the same: after the webapp DELETE, GET the database and
+DB user by id, and delete whichever still answers. Cron jobs did **not** cascade in any case; delete them first.
+
+### A restored Duplicator backup can bring back an in-progress package that loops the worker forever
+**Symptom / When:** A clone, staging copy or test fixture restored from a Duplicator Pro backup. Its nginx access log fills with
+the box's own IP calling `GET /wp-admin/admin-ajax.php?action=duplicator_process_worker&now=…` about once a second, nearly all
+`499`, day and night (~65–70k a day; ~100 MB of raw log every few days).
+**Why:** The backup holds the database as it was while that same package was building, so the package's own row comes back at
+**status 20 (in progress)**. The worker chains itself through a non-blocking admin-ajax request (the 499 is the caller hanging
+up on purpose), so `DISABLE_WP_CRON` doesn't stop it, and neither does turning off the schedule.
+**Fix:** On a copy that never needs to make backups, deactivate the backup plugin as part of the lockdown. Otherwise, mark the
+stuck package failed or delete it through Duplicator's admin. Check: `grep -ac duplicator_process_worker` on the access log,
+twice a minute apart; the count must stop rising. Check the access log an hour after any Duplicator restore.
+**First seen:** Punch test fixture (app-wppunch), restored 2026-11-14, found 2026-12-03 after ~1.3M self-requests. The fixture
+was retired the same day. *(Tier 2 box, master project section, unharvested.)*
 **Addendum (Decades, 2026-11-16): a `wordpress`-type webapp's own database DID go with it.** `GET …/webapps/{w}` showed a `database` object (`{id, name}`) attached to the webapp (it was created by `POST …/webapps/wordpress`). After `DELETE …/webapps/{w}` (200), `GET …/databases/{id}` answered 404 and neither the database nor its user was in the re-listed collections. **Second case (Punch, 2026-11-16):** `app-punch`, type `wordpress`, created 2024; its DB was gone from the `databases` list after the delete. Still not verified for other types or creation paths, so keep the fix above as written: read the webapp's `database` field first, delete in order, and re-list `databases` and `databaseusers` after the webapp delete; delete only what's still there. Cron jobs did not cascade (deleted explicitly first).
 
 ### PHP edits on the OLS boxes can take up to 60 s to go live — opcache `revalidate_freq=60`
