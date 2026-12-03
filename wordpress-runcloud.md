@@ -36,6 +36,12 @@ Claude Code reads project settings **only from the directory the session was lau
 
 Do not continue under the unloaded gate. If Michael explicitly chooses to stay in this session, re-add the gate's `ask` and `deny` rules with `/permissions` before touching anything (`knowledgebase/00-operating-rules.md` → phase contract). Found 2026-09-28 on app-mpdclient: a LIVE+TXN session had been running in auto mode.
 
+**2b. Check the gate matches its template:**
+```bash
+~/claude-config/bin/set-phase.sh
+```
+A gate is a copy of a template in `~/claude-config/permissions/`, made when `set-phase.sh --install` last ran. Pulling `claude-config` (step 0) updates the templates but **never the copies**, so a fleet change to a tier reaches a project only when its gate is reinstalled. `DRIFT … differs from <tier>.settings.json` means this project is still on an older rule set: say so, and once Michael OKs it run `~/claude-config/bin/set-phase.sh --install`. The reinstalled gate loads in the **next** session launched from the webapp root, not this one. Any other `DRIFT` line (no rule 0, rule 0 with no file) is a report for Michael, not something to fix on the way past. Added 2026-12-03, when LIVE+TXN option writes moved from `deny` to `ask` (commit `32438db`) and every installed LIVE+TXN gate needed a reinstall to pick it up.
+
 **3. Check for a CLAUDE.md project context file:**
 ```bash
 cat CLAUDE.md
