@@ -32,7 +32,7 @@ workspace trust dialog. Only `allow` rules and `additionalDirectories` require t
 | `STAGING` | `staging.settings.json` | Auto mode, `ask` on twelve destructive WP-CLI forms. |
 | `STAGING+TXN` | `staging-txn.settings.json` | As STAGING, plus `deny` on Woo, Action Scheduler and manual cron runs. A staging site pointed at a live gateway can email real customers and fire real webhooks; the scheduler is the thing that does it. |
 | `LIVE` | `live.settings.json` | Starts in **plan mode**. `ask` on write verbs, `deny` on the three irreversible DB commands. The same rules again for `wp-remote`, plus remote post/option/config gates and `ask` on `ssh`, `scp`, `sftp` and `rsync`. |
-| `LIVE+TXN` | `live-txn.settings.json` | As LIVE, plus `deny` on options, users, posts, Woo and Action Scheduler, local and `wp-remote` alike. Remote `option patch` and `option add` are denied too, not asked. |
+| `LIVE+TXN` | `live-txn.settings.json` | As LIVE, plus `deny` on users, post deletes, Woo and Action Scheduler, local and `wp-remote` alike. Option writes (`update`, `delete`, `patch`, `add`) are `ask`, as in LIVE, since 2026-12-03. |
 
 Unmarked project → LIVE. Fail closed.
 
@@ -51,6 +51,15 @@ Unmarked project → LIVE. Fail closed.
   `eval`/`eval-file`, which can't be told apart from writes by pattern, and `wp config *`, whose
   `get`/`list` print DB credentials. LIVE+TXN keeps `user` as a blanket `deny` (local and remote);
   it isn't narrowed.
+- **Option writes are `ask` on LIVE+TXN, not `deny` (changed 2026-12-03).** A `deny` can't be lifted by
+  anything said in the session, so every site-setting change (a site title, an email footer, cleaning up a
+  removed plugin's leftovers) had to be handed to Michael as a script to paste. Worse, the denial pushed
+  sessions toward wrapping `update_option()` in `wp eval-file`, which the auto-mode classifier rightly
+  blocks as getting around the gate. With `ask`, Claude Code shows the exact command and Michael approves
+  or rejects that one call. Approval is per command, not a standing chat permission. What stays `deny` on
+  a payments site is what can reach customers or money, or can't be undone: `user`, `wc`,
+  `action-scheduler`, `post delete`, `db drop|reset`, `site empty`. Found on app-mpdclient (Brand 2.0
+  rollout), when three one-line option writes each needed a hand-off.
 - **`wp config *` is in `ask` because `Edit(**/wp-config.php)` can't see it.** `wp config set` rewrites
   the file from a Bash call, which the Edit rule never matches.
 - **LIVE gates the remote path too.** A Mac session reaches production through `wp-remote <alias> …`
@@ -58,8 +67,9 @@ Unmarked project → LIVE. Fail closed.
   project's gate covered only its Local clone, and the live box was guarded by plan mode alone.
   `wp-remote` mirrors the local `ask`/`deny` lists as `Bash(wp-remote * <subcommand> *)` (the alias
   is the wildcard), and adds remote-only gates on `post meta update|delete|patch`, `post update`,
-  `post create`, `option patch` and `option add` — content writes that the local list leaves alone so
-  on-box Bricks builds (which live on `post meta update`) aren't slowed. Plus `eval`, `eval-file` and
+  `post create` — content writes that the local list leaves alone so on-box Bricks builds (which
+  live on `post meta update`) aren't slowed. `option patch` and `option add` are `ask` both locally and
+  remotely (local added 2026-12-03; before that they had no rule at all and ran unprompted). Plus `eval`, `eval-file` and
   `--shell`, which run arbitrary code.
   `ssh`, `scp`, `sftp` and `rsync` get a **blanket** `ask`: a raw shell command can't be classified by
   pattern (see the `curl` note), and `rsync` looks the same pushing as it does pulling. That's

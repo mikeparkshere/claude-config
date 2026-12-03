@@ -110,7 +110,9 @@
       "Bash(sftp *)",
       "Bash(rsync *)",
       "Edit(**/wp-config.php)",
-      "Edit(**/.htaccess)"
+      "Edit(**/.htaccess)",
+      "Bash(wp option patch *)",
+      "Bash(wp option add *)"
     ],
     "deny": [
       "Bash(wp db drop *)",
