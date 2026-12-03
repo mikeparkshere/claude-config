@@ -250,11 +250,11 @@ anything. Overdue `wp cron event list` dates understate an outage; syslog `(runc
 suffix). KB 04 has the detail. jbm002's 15 jobs use this form as of 2026-12-02.
 **parkshere2022 / 238586 uses a different mechanism, deliberately (decided 2026-09-10):** RunCloud-managed cron
 jobs by API (`/etc/cron.d/runcloud-<user>`, `php<ver>rc … wp-cron.php`, `*/10` staggered by minute digit, Woo sites
-`*/5`), not a hand-rolled crontab — two system users, panel visibility and RAM headroom all favor it. Adopt the
+`*/5`), not a hand-rolled crontab — panel visibility and RAM headroom favor it (it also had two system users until `parkshere` was deleted 2026-12-03). Adopt the
 jbm001 *ideas* there, not the file: stderr → `~/cron-logs/<app>.log` (the flat `2>>log` / `>>log 2>&1` forms on Clemente 200747, XIT 187337 and tamper checks 212066/212375/213137 are
 fine: checked against that box's cron.d 2026-12-03, and **no line there carries the suffix**, redirect or not. Clemente job 200747 set the pattern — its staging twin 200748 was deleted with the staging webapp 2026-11-01; Punch 187333 retrofitted 2026-10-06 (deleted with `app-punch` 2026-11-16) and XIT 187337 2026-10-16, by PATCH, which needs the full job body —
 `label`, `username`, `command`, `minute`/`hour`/`dayOfMonth`/`month`/`dayOfWeek`, `enabled`;
-8 of the 10 active WP-Cron jobs still discard stderr (eadoor, etbauer, larockauk, larockaus, libertywear, oakham, tdh, woodruff), as counted from the API 2026-12-03; the box also has 3 flat-site tamper checks, which log, and the disabled app-eamill job 187338. app-wppunch (test fixture, no job by design) was deleted 2026-12-03. Retrofit is an open item) and tier only where a queue actually lags.
+8 of the 10 active WP-Cron jobs still discard stderr (eadoor, etbauer, larockauk, larockaus, libertywear, oakham, tdh, woodruff), as counted from the API 2026-12-03; the box also has 3 flat-site tamper checks, which log. app-wppunch (test fixture) and app-eamill (flat-conversion rollback, job 187338) were deleted 2026-12-03. Retrofit is an open item) and tier only where a queue actually lags.
 ⚠️ **To turn a cron job on or off, use `PATCH /servers/{id}/cronjobs/{id}/status`, not `enabled`** (found 2026-11-08,
 Punch 187333, since deleted). `"enabled": false` or `0` in the full-body PATCH returns *"successfully updated"* and changes nothing.
 `/status` takes no body and **flips** the job, so read `enabled` back with a GET after the call (and check that the line
