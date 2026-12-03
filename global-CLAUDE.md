@@ -235,7 +235,11 @@ entries), jbm003 (1), parkshere2022 (1), vtla0225 (2). **A removal is an outage 
 running from `/etc/cron.d`.** On a box already on managed cron they are usually stale duplicates, which is exactly what the
 agent targets. Restoring them brings back double runs, and the next sync wipes them again. **jbm002, checked 2026-12-02:**
 no outage. The wipe **ended 7.5 months of double WP-Cron runs**: `/var/mail/runcloud` shows the hand-rolled lines running
-~2,304 jobs a day alongside `cron.d` from 2026-04-01 until 11/17 06:40. jbm003 and vtla0225 haven't been checked yet:
+~2,304 jobs a day alongside `cron.d` from 2026-04-01 until 11/17 06:40. **jbm003, checked 2026-12-03: no outage.** 1 entry
+removed 11/17 06:04 (backup `runcloud-20261117-060411.crontab`, root-only, line itself unread). It was none of the 3 `cron.d`
+jobs: wp-cron hit 144/day (every 10 min) both sides of 11/17 with no doubling before, Action Scheduler clean mailed 11/22 + 11/29,
+Bricks CSS regen ran 11/30 05:00, Duplicator built daily. Likely a stale mirror from an old agent build. Nothing to restore.
+Only app-jbm26 disables WP-Cron on that box. vtla0225 hasn't been checked yet:
 compare the agent backup (or the user's `/var/mail` cron subjects) against `/etc/cron.d/runcloud-<user>` before restoring
 anything. Overdue `wp cron event list` dates understate an outage; syslog `(runcloud) CMD` lines are the real record.
 ⚠️ **RunCloud adds `>> /dev/null 2>&1` to a managed command only when the command has no redirect of its own**
