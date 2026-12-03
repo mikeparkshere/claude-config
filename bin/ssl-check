@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""ssl-check: session-startup origin-SSL guard for /wordpress-runcloud. Read-only.
+
+Flags any webapp on THIS RunCloud server whose origin cert would fail silently:
+  UNTRACKED   a live cert is served but RunCloud has no SSL record, so nothing renews it
+  MISMATCH    RunCloud's record and the cert nginx/OLS actually serves disagree on expiry
+  EXPIRED / EXPIRING (<30 days, from the live handshake, which is the truth)
+  RENEWAL OVERDUE   Let's Encrypt record past its renewalDate and still unrenewed
+  LE+CF RISK  Let's Encrypt http-01 whose challenge path Cloudflare redirects to https, the 2026-07-07
+              Montavino 526 mechanism; prefer Origin CA
+
+Box identity: ~/.fleet-host, else hostname, matched to the RunCloud server name, else a
+local IP (hostname -I) matched to the server's ipAddress. No third-party lookups.
+Token: ~/.runcloud/token, else ~/.runcloud-token (export form). Never printed.
+
+Usage: ssl-check [--days N] [--all]    (--all also lists healthy certs)
+Exit: 0 clean or skipped, 1 something flagged.
+"""
+import argparse, datetime as dt, json, os, re, socket, subprocess, sys, urllib.request
+
+BASE = "https://manage.runcloud.io/api/v3"
+HOME = os.path.expanduser("~")
+
+
+def token():
+    p = os.path.join(HOME, ".runcloud/token")
+    if os.path.exists(p):
+        return open(p).read().strip()
+    p = os.path.join(HOME, ".runcloud-token")
+    if os.path.exists(p):
+        m = re.search(r"RUNCLOUD_API_TOKEN=['\"]?([^'\"\s]+)", open(p).read())
+        if m:
+            return m.group(1)
+    return None
+
+
+def api(tok, path):
+    r = urllib.request.Request(BASE + path, headers={
+        "Authorization": "Bearer " + tok, "Accept": "application/json"})
+    with urllib.request.urlopen(r, timeout=20) as x:
+        return json.loads(x.read().decode())
+
+
+def parse_iso(s):
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00")) if s else None
+
+
+def live_cert(domain):
+    """notAfter of the cert served locally on :443 for this SNI, or None."""
+    try:
+        s = subprocess.run(["openssl", "s_client", "-servername", domain, "-connect", "127.0.0.1:443"],
+                           input=b"", capture_output=True, timeout=10).stdout
+        out = subprocess.run(["openssl", "x509", "-noout", "-enddate", "-issuer"],
+                             input=s, capture_output=True, timeout=10).stdout.decode()
+    except Exception:
+        return None, None
+    m = re.search(r"notAfter=(.+)", out)
+    if not m:
+        return None, None
+    end = dt.datetime.strptime(m.group(1).strip(), "%b %d %H:%M:%S %Y %Z").replace(tzinfo=dt.timezone.utc)
+    iss = re.search(r"O ?= ?([^,\n]+)", out)
+    return end, (iss.group(1).strip() if iss else "?")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def challenge_redirected(domain):
+    """True when http://<domain>/.well-known/acme-challenge/* is redirected to https by a
+    Cloudflare edge: the mechanism that broke Montavino's LE renewal (2026-07-07).
+    Being behind Cloudflare alone is fine (kscbs renews there with the redirect off)."""
+    url = f"http://{domain}/.well-known/acme-challenge/ssl-check-probe"
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(url, timeout=10):
+            return False
+    except urllib.error.HTTPError as e:
+        cf = "cf-ray" in {k.lower() for k in e.headers.keys()}
+        loc = e.headers.get("Location", "")
+        return cf and e.code in (301, 302, 307, 308) and loc.startswith("https://")
+    except Exception:
+        return False
+
+
+def find_server(tok):
+    want = None
+    fh = os.path.join(HOME, ".fleet-host")
+    if os.path.exists(fh):
+        want = open(fh).read().strip()
+    want = want or socket.gethostname()
+    servers = api(tok, "/servers?perPage=100").get("data", [])
+    for s in servers:
+        if s.get("name") == want:
+            return s
+    ips = subprocess.run(["hostname", "-I"], capture_output=True).stdout.decode().split()
+    for s in servers:
+        if s.get("ipAddress") in ips:
+            return s
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--days", type=int, default=30)
+    ap.add_argument("--all", action="store_true")
+    a = ap.parse_args()
+    tok = token()
+    if not tok:
+        print("ssl-check: no RunCloud token file; skipping.")
+        return 0
+    srv = find_server(tok)
+    if not srv:
+        print("ssl-check: couldn't match this box to a RunCloud server; skipping.")
+        return 0
+    sid, now = srv["id"], dt.datetime.now(dt.timezone.utc)
+    apps = api(tok, f"/servers/{sid}/webapps?perPage=100").get("data", [])
+    flagged, lines = 0, []
+
+    for app in apps:
+        wid, wname = app["id"], app["name"]
+        ssl = api(tok, f"/servers/{sid}/webapps/{wid}/ssl")
+        # Two shapes: basic (one record) or advanced (data: [{name, ssl}]); else not installed.
+        if isinstance(ssl.get("data"), list):
+            pairs = [(d.get("name"), d.get("ssl")) for d in ssl["data"]]
+        else:
+            doms = [d.get("name", "") for d in api(tok, f"/servers/{sid}/webapps/{wid}/domains").get("data", [])]
+            cand = [d for d in doms if d and not d.startswith("www.")] or [d for d in doms if d]
+            dom = sorted(cand, key=len)[0] if cand else None
+            pairs = [(dom, ssl if ssl.get("method") else None)]
+
+        for dom, rec in pairs:
+            if not dom:
+                continue
+            end, issuer = live_cert(dom)
+            issues = []
+            if rec is None:
+                if end:
+                    issues.append("UNTRACKED (live cert, no RunCloud record; nothing renews it)")
+                else:
+                    if a.all:
+                        lines.append(f"  ·  {wname:<18} {dom:<30} no SSL")
+                    continue
+            if end:
+                days = (end - now).days
+                if days < 0:
+                    issues.append(f"EXPIRED {-days}d ago")
+                elif days < a.days:
+                    issues.append(f"EXPIRING in {days}d")
+            if rec:
+                rv, rn = parse_iso(rec.get("validUntil")), parse_iso(rec.get("renewalDate"))
+                if end and rv and abs((rv - end).days) > 1:
+                    issues.append(f"MISMATCH (RunCloud says {rv:%Y-%m-%d}, live cert {end:%Y-%m-%d})")
+                if rec.get("method") == "letsencrypt":
+                    if rn and now > rn + dt.timedelta(days=2):
+                        issues.append(f"RENEWAL OVERDUE (due {rn:%Y-%m-%d})")
+                    if rec.get("authorizationMethod") == "http-01" and challenge_redirected(dom):
+                        issues.append("LE+CF RISK (Cloudflare redirects the http-01 challenge to https; renewal will fail; use Origin CA)")
+            exp = f"{end:%Y-%m-%d}" if end else "no live cert"
+            meth = rec.get("method", "?") if rec else "none"
+            if issues:
+                flagged += 1
+                lines.append(f"  ⚠️  {wname:<18} {dom:<30} {meth:<11} exp {exp} — " + "; ".join(issues))
+            elif a.all:
+                lines.append(f"  ✅ {wname:<18} {dom:<30} {meth:<11} exp {exp}")
+
+    print(f"── SSL guard: {len(apps)} webapps on {srv['name']} ({sid}) ──")
+    if lines:
+        print("\n".join(lines))
+    if not flagged:
+        print(f"  ✅ all origin certs tracked by RunCloud, matching, and >{a.days}d from expiry.")
+        return 0
+    print("  → CF-fronted: reissue Origin CA (Cloudflare → SSL/TLS → Origin Server) and paste into RunCloud"
+          " Custom SSL in the panel. Never through a terminal or chat.")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

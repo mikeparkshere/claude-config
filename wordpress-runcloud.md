@@ -57,6 +57,17 @@ Write the answer to `~/.dataforseo/config.json` as `"retainer": [...]` plus `"re
 other keys; `mkdir -m 700 ~/.dataforseo` first if needed; `chmod 600` the file). **None is a valid answer:** record
 `[]`. Once the key exists, don't ask again. A contract starting or ending is Michael's to raise, and the list is edited then.
 
+**3b. Origin-SSL guard (every session, whole box, read-only, ~20 s):**
+```bash
+~/claude-config/bin/ssl-check
+```
+Clean prints one `✅` line. Report that in a line and move on. A `⚠️` line is a cert that will die silently: UNTRACKED
+(RunCloud renews nothing), EXPIRED/EXPIRING, MISMATCH (panel and live cert disagree), RENEWAL OVERDUE, or LE+CF RISK
+(Cloudflare redirects the http-01 challenge, which caused Montavino's 526 outage on 2026-07-07). Raise it with Michael before the session's task, whichever
+webapp it's on. The fix on a Cloudflare-fronted site is an Origin CA cert pasted into RunCloud Custom SSL **by Michael in
+the panel**. Never move a key through a terminal or chat. `--all` lists every cert. Skips itself quietly when the box
+has no token or doesn't match a RunCloud server.
+
 **4. If CLAUDE.md has a `## Status board` section, report board state before anything else:**
 
 Fetch with the master token from that section (contract and details: `client-status-board` skill):
