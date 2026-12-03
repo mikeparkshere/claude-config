@@ -5152,3 +5152,9 @@ wp db query "DELETE FROM wp_rank_math_redirections_cache WHERE redirection_id=N;
 ```
 An `exact` pattern with a trailing slash matched both `/team/name/` and `/team/name`. Verify with curl (no cache-buster needed: the redirect fires before the page cache). Pairs with the "redirections module active but table missing" entry above. **Also:** a redirect on a still-published post is easy to forget. One sat on a current staffer's page for six months (629 hits), so record each redirect where the next person will see it.
 **First seen:** Sheer Professionals (app-sheer), 2026-11-30, redirect #13 deleted and #14 created. *(Tier 2 site, master project section, unharvested.)*
+
+### `wp plugin deactivate` prints "Success" and the plugin stays active: `active_plugins` holds it twice
+**Symptom / When:** `wp plugin deactivate <slug>` prints `Warning: Could not deactivate the '<slug>' plugin.` **and** `Success: Deactivated 1 of 1 plugins.`, but `wp plugin list` still shows it `active`. Seen on a migrated site.
+**Why:** The `active_plugins` option listed `duplicator-pro/duplicator-pro.php` at two indexes (a leftover from the old site; WordPress doesn't de-duplicate it). One deactivation removes one entry, and the plugin still loads from the other.
+**Fix:** Check `wp option get active_plugins --format=json` for repeats, then run the deactivate again until `wp plugin list --name=<slug>` reads `inactive`. The leftover non-sequential array keys are harmless. Look for repeats at migration time, since they also make an "active plugins" count wrong.
+**First seen:** Spicertown (app-spicertown), 2026-12-03, deactivating Duplicator Pro. *(Tier 2 site, master project section, unharvested.)*
