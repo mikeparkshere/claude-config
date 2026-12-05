@@ -522,6 +522,35 @@ Seventh port, the smallest: 8 indexable URLs, 16 post-meta values, 3 redirects, 
 - No OG/X tags on 404s under SEOPress (Rank Math printed them). Accepted.
 - Capture-tool note: SEOPress builds `rel=prev/next` from the request, so a `?cb=` cache-buster shows up in them. Artifact.
 
+### 7h. Measured: Sheer Professionals, 2026-12-05
+
+Eighth port, the third on **OpenLiteSpeed** and the first outside jbm001 (jbm002, OpenLiteSpeed + LiteSpeed Cache). Rank Math **Free** 1.0.283, 37
+indexable URLs, 35 post-meta values, 13 redirects (11 exact, 2 regex), all JSON-LD already in `sheer-core` (`Sheer_Schema`, Rank
+Math blanked with `rank_math/json_ld`). TAB method: staged captures **0 differences**, **7.3-second** flip, then Rank Math deleted
+the same day. jbm001's tools weren't reachable, so `head_capture.py`, `configure.php` and `port.php` were rebuilt from this brief.
+Artifacts: jbm002 `~/backups/app-sheer/seopress-2026-12-05/`. Core modules: `sheer-core/includes/class-seo.php`, `class-redirects.php`.
+
+- **Rank Math's sitemap was worse than its settings implied.** It listed 12 Bricks template URLs (each a 301 to home) and the three
+  auth pages (`/login/`, `/lost-password/`, `/reset-password/`), which were also `index`. SEOPress config dropped the templates,
+  and `_seopress_robots_index = yes` noindexed the auth pages, which also takes them out of its sitemap. 53 → 37 URLs.
+- **Rank Math regex redirects can match without redirecting.** `/staff/*` and `/portfolio-item/*` (comparison `regex`) gained a
+  hit on every test request but every one returned 404. They'd been dead since March with 150+ hits logged. Cause not
+  investigated. The core plugin now does them as prefix matches (KB 03). **Test each regex rule by request, not by its hit count.**
+- **A capture tool that builds its URL list from the live sitemap skips the pages the port removes from it.** The first
+  after-capture silently dropped the auth pages and templates, so the diff couldn't show their new noindex. Fix: always union in
+  every path from the before-capture.
+- **Hit counters are a trap during capture.** A before-capture without a cache-buster on redirect sources moved Rank Math's hit
+  counts and `last_accessed`. Ignore those columns when auditing a map you've just tested.
+- **Redirect class gated on `RANK_MATH_VERSION`** stayed inert until the flip, so the redirects never answered twice. Remove the
+  gate once Rank Math is deleted.
+- **Rank Math's uninstall keeps data by default.** `wp plugin delete seo-by-rank-math` leaves post meta, options and tables
+  unless the `rank_math_clear_data_on_uninstall` filter returns true (1.0.283). Deleting the plugin doesn't cost the fallback.
+  Reinstall the same version to roll back. (It does always remove its Assistant application passwords.)
+- **Follow-up the port made easy: team titles from a field.** `%%_cf_team_position%%` in the team title and description templates
+  replaced Rank Math's one-size "Hair Stylist". 10.4 refuses `_`-prefixed and credential-like keys in `%%_cf_*%%`
+  (`seopress_meta_tag_key_is_allowed`), so a plain ACF field name works and a hidden one won't.
+- Accepted differences as in 7a/7d, plus `og:site_name` switching from Rank Math's keyword string to the WP site title.
+
 ---
 
 ## 8. Decision inputs
@@ -540,7 +569,7 @@ Seventh port, the smallest: 8 indexable URLs, 16 post-meta values, 3 redirects, 
 - Migration cost is per-site and non-trivial for anything with schema or redirects.
 
 **Still unknown**
-- Six Rank Math ports executed (§7a–§7f), up to ~60 clicks/day, 123 redirects and plugin-owned schema. **The next useful experiment is a dry-run port on a staging clone of a Tier 3 site** — that produces the number the fleet decision actually turns on.
+- Eight Rank Math ports executed (§7a–§7h), up to ~60 clicks/day, 123 redirects and plugin-owned schema. **The next useful experiment is a dry-run port on a staging clone of a Tier 3 site** — that produces the number the fleet decision actually turns on.
 - SEOPress Pro has been trialled once: MMHN ran PRO 10.2.1, and it was **removed 2026-10-08**, its Woo jobs moved to the core plugin (KB 03). Every port since has been Free (NLTA, 2026-11-17, included).
 - No SEOPress site has been through a full indexing cycle yet, so there is no ranking or Search Console evidence either way.
 
