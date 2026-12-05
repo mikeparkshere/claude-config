@@ -421,6 +421,9 @@ capture / configure / port / redirect artifacts. Runbook: `app-ectlive` box, `~/
 - **Cloudflare can hold the old `robots.txt`** (4 h max-age) after the switch; the old sitemap URL
   301s, so it's harmless. Purge it if the zone token allows.
 - New gotchas: #11 (metabox opener ID), #12 (organization filter runs pre-resolution).
+- **Phase 4 done 2026-12-05** (after an 8-week rollback window): uninstalled with data removal (recipe below,
+  under the uninstall gotcha). Head tags on six page types were identical before and after; the 1-minute WP-Cron
+  tier went to 5 minutes, since it existed only for Rank Math's Action Scheduler fetches.
 
 ### 7d. Measured: TAB Property Enhancement, 2026-11-08
 
@@ -546,6 +549,18 @@ Artifacts: jbm002 `~/backups/app-sheer/seopress-2026-12-05/`. Core modules: `she
 - **Rank Math's uninstall keeps data by default.** `wp plugin delete seo-by-rank-math` leaves post meta, options and tables
   unless the `rank_math_clear_data_on_uninstall` filter returns true (1.0.283). Deleting the plugin doesn't cost the fallback.
   Reinstall the same version to roll back. (It does always remove its Assistant application passwords.)
+- **Phase 4 recipe: uninstall *with* data removal** (ECT, 2026-12-05). Export the DB and tar both plugin folders
+  first (Pro can't be re-downloaded). Then:
+  `wp plugin uninstall seo-by-rank-math-pro seo-by-rank-math --require=<file>`, the file holding
+  `WP_CLI::add_wp_hook( 'rank_math_clear_data_on_uninstall', '__return_true' );`. A plain `add_filter()` there fatals,
+  because `--require` loads before WordPress. Free + Pro between them cover all 15 tables, but expect three leftovers:
+  - `rank_math_link_genius_maps`: Pro drops it before `link_genius_map_variations`, which holds a foreign key to it,
+    so the drop is refused. Drop it by hand after.
+  - `rank_math_edit_htaccess` on administrator: the capability manager misses it. Remove it with `wp cap remove`.
+  - Pending `rank-math` Action Scheduler jobs: free cancels them only if Action Scheduler is loaded, and Rank Math may
+    have been the site's **only** Action Scheduler provider. If so, nothing runs those tables after the uninstall.
+  Check with `SHOW TABLES LIKE '%rank_math%'`, a `LIKE '%rank_math%'` count on options and post/user/term meta, and a
+  role-cap sweep. Then delete any core-plugin hooks gated on Rank Math and re-tier any cron tier it justified.
 - **Follow-up the port made easy: team titles from a field.** `%%_cf_team_position%%` in the team title and description templates
   replaced Rank Math's one-size "Hair Stylist". 10.4 refuses `_`-prefixed and credential-like keys in `%%_cf_*%%`
   (`seopress_meta_tag_key_is_allowed`), so a plain ACF field name works and a hidden one won't.
