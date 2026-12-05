@@ -7,6 +7,9 @@ dfs.py: DataForSEO client with spend guardrails. Agency-wide account, one ledger
   python3 ~/claude-config/bin/dfs.py serp "deck builder near me" --coord "40.71,-74.01" --aio \
       [--device desktop] [--depth 10] [--find example.com]
   python3 ~/claude-config/bin/dfs.py volume "patio cost" "deck cost" --location "United States"
+  python3 ~/claude-config/bin/dfs.py serp-set terms.txt --devices desktop,mobile --depth 50 --safe-off \
+      [--mobile-os ios] --out DIR [--go]      # without --go: the plan and worst case only
+  python3 ~/claude-config/bin/dfs.py serp-diff OLD_DIR NEW_DIR --find example.com [--watch a.com,b.com]   # free
   python3 ~/claude-config/bin/dfs.py ranked example.com --location "United States" [--limit 100]
   Any command: --dry-run (print the request + cost estimate, call nothing) · --fresh (skip the cache) · --note TEXT
 
@@ -18,7 +21,8 @@ GUARDRAILS (read before raising any of them; raising one needs Michael's OK in t
         "overrides": {"app-x": {"until": "2026-11-20", "why": "Michael: one-off competitor read"}}}
      No "retainer" key at all means the box was never asked: the session startup asks Michael and records it.
   1. Endpoint allowlist. Only the commands above. No generic passthrough, no task_post bulk queues.
-  2. Size caps per call: serp depth <= 20, volume <= 100 keywords, ranked limit <= 200.
+  2. Size caps per call: serp depth <= 50, volume <= 100 keywords, ranked limit <= 200. A serp-set runs at most
+     MAX_SET calls and spends nothing without --go: run it once without, read the plan and total, then add --go.
   3. Spend caps, checked BEFORE every paid call against a worst-case estimate:
        per call $0.25 · per box per day $2.00 · per box per month $15.00
      Override only in ~/.dataforseo/config.json ({"per_call": .., "daily": .., "monthly": ..}). There is no
@@ -52,7 +56,12 @@ ENDPOINTS = {
     "volume": {"path": "keywords_data/google_ads/search_volume/live",       "ceiling": 0.10, "ttl": 30 * 86400},
     "ranked": {"path": "dataforseo_labs/google/ranked_keywords/live",       "ceiling": 0.05, "ttl": 7 * 86400},
 }
-MAX_DEPTH, MAX_KEYWORDS, MAX_LIMIT = 20, 100, 200
+MAX_DEPTH, MAX_KEYWORDS, MAX_LIMIT, MAX_SET = 50, 100, 200, 60  # depth 50 bills ~$0.01 (ECT, 2026-12-05)
+
+
+class TaskFailed(Exception):
+    """The API answered but the task failed (already billed and ledgered). A batch records it and goes on;
+    cap refusals still stop everything via die()."""
 
 
 def die(msg):
@@ -178,10 +187,10 @@ def call(cmd, body, args):
                                     f"{len(body[0].get('keywords', []))} keywords"}) + "\n")
     os.chmod(LEDGER, 0o600)
     if j.get("status_code") != 20000:
-        die(f"API {j.get('status_code')}: {j.get('status_message')} (billed ${cost:.4f})")
+        raise TaskFailed(f"API {j.get('status_code')}: {j.get('status_message')} (billed ${cost:.4f})")
     task = (j.get("tasks") or [{}])[0]
     if task.get("status_code") != 20000:
-        die(f"task {task.get('status_code')}: {task.get('status_message')} (billed ${cost:.4f})")
+        raise TaskFailed(f"task {task.get('status_code')}: {task.get('status_message')} (billed ${cost:.4f})")
     os.makedirs(CACHE, mode=0o700, exist_ok=True)
     with open(cp, "w") as f:
         json.dump(j, f)
@@ -193,6 +202,10 @@ def real_site(it):
     """(domain, url) for an organic item. Google now wraps result links in google.com/goto redirects, and
     DataForSEO reports domain=google.com for those; the real site is only in the breadcrumb."""
     dom, url = it.get("domain") or "", it.get("url") or ""
+    if dom in ("google.com", "www.google.com") and "://" not in (it.get("breadcrumb") or ""):
+        # Reddit/YouTube-style results carry a label ("9 comments · 2 years ago"), not a URL, in breadcrumb.
+        name = (it.get("website_name") or "").strip()
+        return (name.lower() or "?"), url
     if dom in ("google.com", "www.google.com") and it.get("breadcrumb"):
         url = it["breadcrumb"].replace(" › ", "/").replace("›", "/").strip()
         dom = url.split("//", 1)[-1].split("/", 1)[0]
@@ -238,16 +251,28 @@ def cmd_spend(args):
         print(f"  {app:<20} {cmd:<7} {n:>4} calls  ${s:.4f}")
 
 
-def cmd_serp(args):
+def serp_body(args, keyword, device):
     if args.depth > MAX_DEPTH:
         die(f"depth {args.depth} > {MAX_DEPTH}. Deeper SERPs cost more and rarely matter.")
-    body = [{"keyword": args.keyword, "location_name": args.location, "language_code": "en",
-             "device": args.device, "depth": args.depth}]
+    body = [{"keyword": keyword, "location_name": args.location, "language_code": "en",
+             "device": device, "depth": args.depth}]
     if args.aio:
         body[0]["load_async_ai_overview"] = True
     if args.coord:  # "lat,lng" of the town itself; small towns are often missing from location_name
         body[0].pop("location_name"); body[0]["location_coordinate"] = args.coord
-    j = call("serp", body, args)
+    if args.safe_off:  # adult queries: SafeSearch filters most of the real results otherwise
+        body[0]["search_param"] = "&safe=off"
+    if device == "mobile" and args.mobile_os:  # DataForSEO defaults mobile to android; ECT's baseline is ios
+        body[0]["os"] = args.mobile_os
+    return body
+
+
+def cmd_serp(args):
+    body = serp_body(args, args.keyword, args.device)
+    try:
+        j = call("serp", body, args)
+    except TaskFailed as e:
+        die(str(e))
     if args.json:
         print(json.dumps(j, indent=1)); return
     res = results(j)[0] or {}
@@ -277,6 +302,99 @@ def cmd_serp(args):
             print(f"  #{it.get('rank_group'):>2} (abs {it.get('rank_absolute'):>2})  {dom}  {url}  · {(it.get('title') or '')[:50]}{mark}")
     if find:
         print(f"{args.find}: " + (f"organic #{hit['rank_group']}" if hit else f"not in the top {args.depth} organic"))
+
+
+def set_name(keyword, device):
+    return "".join(c if c.isalnum() else "_" for c in keyword.lower()).strip("_") + f"__{device}.json"
+
+
+def cmd_serp_set(args):
+    """A saved term set x devices, one call each through cache, caps and ledger. Raw JSON to --out, one file per
+    term and device (the same names serp-diff reads). Without --go it prints the plan and the worst case only."""
+    with open(args.terms) as f:
+        terms = [l.strip() for l in f if l.strip() and not l.startswith("#")]
+    devices = [d.strip() for d in args.devices.split(",") if d.strip()]
+    if not terms or any(d not in ("desktop", "mobile") for d in devices):
+        die("need at least one term, and --devices from desktop,mobile.")
+    jobs = [(t, d) for t in terms for d in devices]
+    if len(jobs) > MAX_SET:
+        die(f"{len(jobs)} calls > {MAX_SET} per set. Split the file.")
+    cached = sum(1 for t, d in jobs if not args.fresh and os.path.exists(cache_path("serp", serp_body(args, t, d)))
+                 and time.time() - os.path.getmtime(cache_path("serp", serp_body(args, t, d))) < ENDPOINTS["serp"]["ttl"])
+    est, c, rows = estimate("serp"), caps(), ledger_rows()
+    now = datetime.now(timezone.utc)
+    worst = est * (len(jobs) - cached)
+    today = spent(rows, now.strftime("%Y-%m-%dT00:00:00"))
+    mtd = spent(rows, now.strftime("%Y-%m-01T00:00:00"))
+    print(f"{len(terms)} terms x {len(devices)} devices = {len(jobs)} calls ({cached} cached) · depth {args.depth}"
+          f"{' · safe=off' if args.safe_off else ''} · worst case ${worst:.4f}"
+          f" · today ${today:.4f}/{c['daily']:.2f} · month ${mtd:.4f}/{c['monthly']:.2f}")
+    if today + worst > c["daily"] or mtd + worst > c["monthly"]:
+        die("this set's worst case would break the daily or monthly cap. Split it across days, or ask Michael.")
+    retainer_gate()
+    if not args.go:
+        print("plan only: nothing called. Re-run with --go to spend.")
+        return
+    os.makedirs(args.out, mode=0o700, exist_ok=True)
+    billed, failed = 0.0, []
+    for t, d in jobs:
+        try:
+            j = call("serp", serp_body(args, t, d), args)
+        except TaskFailed as e:
+            failed.append(f"{t} / {d}: {e}"); print(f"  FAIL {t} / {d}: {e}"); continue
+        billed += float(j.get("cost") or 0)
+        out = os.path.join(args.out, set_name(t, d))
+        fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(j, f)
+        print(f"  ok   {t} / {d}")
+    print(f"done: {len(jobs) - len(failed)}/{len(jobs)} saved to {args.out} · billed this run ${billed:.4f}"
+          " (cached ones count as $0)")
+    if failed:
+        print("re-run only the failures; cached successes cost nothing.")
+
+
+def set_rows(path):
+    j = json.load(open(path))
+    task = (j.get("tasks") or [{}])[0]
+    if task.get("status_code") != 20000:
+        return None
+    res = (task.get("result") or [{}])[0] or {}
+    org = []
+    for it in res.get("items") or []:
+        if it.get("type") == "organic":
+            dom, _ = real_site(it)
+            org.append((int(it.get("rank_group") or 0), dom.lower(), it))
+    return res, org
+
+
+def cmd_serp_diff(args):
+    """Free: compare two serp-set directories term by term. Rank of --find and of each --watch domain."""
+    find = (args.find or "").lower()
+    watch = [w.strip().lower() for w in (args.watch or "").split(",") if w.strip()]
+    def rank(org, dom):
+        return next((r for r, d, _ in org if dom in d), None)
+    fmt = lambda r: f"{r:>3}" if r else ">" + str(args.depth)
+    names = sorted(n for n in os.listdir(args.old) if n.endswith(".json"))
+    for n in names:
+        new = os.path.join(args.new, n)
+        if not os.path.exists(new):
+            print(f"{n}: not in the new set"); continue
+        a, b = set_rows(os.path.join(args.old, n)), set_rows(new)
+        if not a or not b:
+            print(f"{n}: a failed task on one side, skipped"); continue
+        (ra, oa), (rb, ob) = a, b
+        kw, dev = n[:-5].rsplit("__", 1)
+        hit = next((it for r, d, it in ob if find and find in d), None)
+        page = real_site(hit)[1] if hit else ""
+        print(f"{kw.replace('_', ' '):<26} {dev:<7} {args.find or 'site'} {fmt(rank(oa, find))} -> {fmt(rank(ob, find))}  {page}")
+        moved = [f"{w} {fmt(rank(oa, w)).strip()}->{fmt(rank(ob, w)).strip()}" for w in watch if rank(oa, w) or rank(ob, w)]
+        if moved:
+            print("    watch: " + "; ".join(moved))
+        print("    top 5 now: " + ", ".join(d or "?" for _, d, _ in ob[:5]))
+        ta, tb = set(ra.get("item_types") or []), set(rb.get("item_types") or [])
+        if ta != tb:
+            print(f"    features + {sorted(tb - ta)} - {sorted(ta - tb)}")
 
 
 def cmd_volume(args):
@@ -319,15 +437,31 @@ def main():
     s = sub.add_parser("serp", parents=[common]); s.add_argument("keyword")
     s.add_argument("--device", default="desktop", choices=["desktop", "mobile"])
     s.add_argument("--depth", type=int, default=10); s.add_argument("--find")
-    s.add_argument("--coord", help='search from a point, "lat,lng" (overrides --location)')
-    s.add_argument("--aio", action="store_true",
-                   help="also load Google's AI Overview (it renders asynchronously; without this it is often missing)")
+    for sp in (s, ss := sub.add_parser("serp-set", parents=[common])):
+        sp.add_argument("--aio", action="store_true",
+                        help="also load Google's AI Overview (it renders asynchronously; without this it is often missing)")
+        sp.add_argument("--safe-off", action="store_true", help="send &safe=off (adult queries)")
+        sp.add_argument("--mobile-os", choices=["ios", "android"], help="mobile calls only; DataForSEO's default is android")
+        sp.add_argument("--coord", help='search from a point, "lat,lng" (overrides --location)')
+    ss.add_argument("terms", help="file, one keyword per line, # comments allowed")
+    ss.add_argument("--devices", default="desktop,mobile")
+    ss.add_argument("--depth", type=int, default=10)
+    ss.add_argument("--out", required=True, help="directory for raw JSON, one file per term and device")
+    ss.add_argument("--go", action="store_true", help="actually spend; without it, print the plan only")
+    d = sub.add_parser("serp-diff", parents=[common]); d.add_argument("old"); d.add_argument("new")
+    d.add_argument("--find"); d.add_argument("--watch", help="comma-separated domains to track")
+    d.add_argument("--depth", type=int, default=50, help="only for the '>N' label")
     v = sub.add_parser("volume", parents=[common]); v.add_argument("keywords", nargs="+")
     r = sub.add_parser("ranked", parents=[common]); r.add_argument("target"); r.add_argument("--limit", type=int, default=100)
     args = p.parse_args()
     global CLIENT
     CLIENT = args.client
-    {"balance": cmd_balance, "spend": cmd_spend, "serp": cmd_serp, "volume": cmd_volume, "ranked": cmd_ranked}[args.cmd](args)
+    cmds = {"balance": cmd_balance, "spend": cmd_spend, "serp": cmd_serp, "serp-set": cmd_serp_set,
+            "serp-diff": cmd_serp_diff, "volume": cmd_volume, "ranked": cmd_ranked}
+    try:
+        cmds[args.cmd](args)
+    except TaskFailed as e:
+        die(str(e))
 
 
 if __name__ == "__main__":

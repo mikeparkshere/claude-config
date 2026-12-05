@@ -459,7 +459,16 @@ python3 ~/claude-config/bin/dfs.py serp "deck builder near me" --coord "40.71,-7
 python3 ~/claude-config/bin/dfs.py volume "patio cost" "deck cost" --location "United States"
 python3 ~/claude-config/bin/dfs.py spend      # this box: today / month / by webapp
 python3 ~/claude-config/bin/dfs.py balance    # account balance (free)
+# A saved term set, both devices, raw JSON per term (plan + worst case first; --go to spend), then a free diff:
+python3 ~/claude-config/bin/dfs.py serp-set terms.txt --depth 50 --out ~/backups/<app>-serp-<date> [--go]
+python3 ~/claude-config/bin/dfs.py serp-diff OLD_DIR NEW_DIR --find example.com --watch rival1.com,rival2.com
 ```
+
+**Adult sites: add `--safe-off`** (sends `&safe=off`). Without it SafeSearch strips most of the real results and the
+rank you read is fiction. Depth goes to 50 (about $0.01 a call). `--mobile-os ios|android` pins the mobile OS
+(DataForSEO defaults to android). Use the same flags as the baseline you're diffing against, or the diff measures your
+flags. **Google wraps result links in `google.com/goto`, so DataForSEO's `domain` reads `google.com`;** `dfs.py` reads
+the real site from `breadcrumb`. Any one-off script over the raw JSON has to do the same (ECT, 2026-12-05).
 
 **For local SEO, always pass `--coord "lat,lng"` of the town and `--aio`.** Found on the first live runs
 (2026-11): small towns are often not valid `--location` names (task error 40101, unbilled), and local results
