@@ -76,6 +76,9 @@ dated target agreed in writing with the client. Not organic share of traffic, no
   client-facing number, so a change needs a decisions-log entry and a restatement of the whole series.
 - **Write the counting rule into the client agreement**, including any deliberate exception (a query that matches
   the brand token but is a different business). Disagreements about definitions surface at the worst moment.
+  Example (MMHN, 2026-12-09): a bare `miller` token for Mrs. Miller's caught "bill millers menu" (a restaurant
+  chain), which made the homepage's brand position read as a drop (5.8 → 13.4) when it had improved (4.4 → 2.5).
+  Anchor the token to the brand's full form.
 - **Disclose the censoring.** The Queries view withholds rare queries (`03` → Analytics & search measurement),
   concentrated in exactly the long tail this KPI measures. Present it to the client as a consistent, reproducible
   sample, not a census, and never as total organic traffic.

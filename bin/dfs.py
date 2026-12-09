@@ -284,8 +284,9 @@ def cmd_serp(args):
             refs = it.get("references") or []
             print(f"AI OVERVIEW at rank {it.get('rank_absolute')}: {len(refs)} references")
             for ref in refs:
-                mark = "  <==" if find and find in (ref.get("domain") or "").lower() else ""
-                print(f"    ref  {ref.get('domain')}  {ref.get('url')}{mark}")
+                mine = aio_cites({"items": [{"type": "ai_overview", "references": [ref]}]}, find, args.find_name)
+                mark = "  <==" if mine else ""
+                print(f"    ref  {ref.get('domain')}  [{ref.get('source') or ''}]  {ref.get('url')}{mark}")
             if find:
                 text = json.dumps(it).lower()
                 print(f"    {args.find} named in AIO text: {'YES' if find.split('.')[0] in text else 'no'} (crude check; read --json)")
@@ -368,6 +369,21 @@ def set_rows(path):
     return res, org
 
 
+def aio_cites(res, find, name=""):
+    """References in the AI Overview that point at the site. On mobile every reference URL is a google.com/goto
+    redirect with domain=google.com; the site shows only in `source` (its display name) and `title`, so a
+    domain match finds nothing there. Match the domain in domain/url, or the exact --find-name in source."""
+    find, name = (find or "").lower(), (name or "").strip().lower()
+    out = []
+    for it in res.get("items") or []:
+        if it.get("type") != "ai_overview":
+            continue
+        for ref in it.get("references") or []:
+            dom, url, src = [(ref.get(k) or "").lower() for k in ("domain", "url", "source")]
+            if (find and (find in dom or find in url)) or (name and src == name):
+                out.append(ref)
+    return out
+
 def cmd_serp_diff(args):
     """Free: compare two serp-set directories term by term. Rank of --find and of each --watch domain."""
     find = (args.find or "").lower()
@@ -376,6 +392,7 @@ def cmd_serp_diff(args):
         return next((r for r, d, _ in org if dom in d), None)
     fmt = lambda r: f"{r:>3}" if r else ">" + str(args.depth)
     names = sorted(n for n in os.listdir(args.old) if n.endswith(".json"))
+    tot = [0, 0, 0, 0]
     for n in names:
         new = os.path.join(args.new, n)
         if not os.path.exists(new):
@@ -392,9 +409,16 @@ def cmd_serp_diff(args):
         if moved:
             print("    watch: " + "; ".join(moved))
         print("    top 5 now: " + ", ".join(d or "?" for _, d, _ in ob[:5]))
+        if find or args.find_name:
+            ca, cb = len(aio_cites(ra, find, args.find_name)), len(aio_cites(rb, find, args.find_name))
+            had = lambda r: any(it.get("type") == "ai_overview" for it in r.get("items") or [])
+            print(f"    AI Overview: {'yes' if had(ra) else 'no'} -> {'yes' if had(rb) else 'no'}; cites site {ca} -> {cb}")
+            tot[0] += ca; tot[1] += cb; tot[2] += ca > 0; tot[3] += cb > 0
         ta, tb = set(ra.get("item_types") or []), set(rb.get("item_types") or [])
         if ta != tb:
             print(f"    features + {sorted(tb - ta)} - {sorted(ta - tb)}")
+    if find or args.find_name:
+        print(f"AI Overview, all terms: searches citing the site {tot[2]} -> {tot[3]}; references to it {tot[0]} -> {tot[1]}")
 
 
 def cmd_volume(args):
@@ -450,6 +474,10 @@ def main():
     ss.add_argument("--go", action="store_true", help="actually spend; without it, print the plan only")
     d = sub.add_parser("serp-diff", parents=[common]); d.add_argument("old"); d.add_argument("new")
     d.add_argument("--find"); d.add_argument("--watch", help="comma-separated domains to track")
+    for sp in (s, d):
+        sp.add_argument("--find-name", default="",
+                        help="the site's display name, e.g. \"Mrs. Miller's Homemade Noodles\"; mobile AI Overview "
+                             "references carry only that, not the domain")
     d.add_argument("--depth", type=int, default=50, help="only for the '>N' label")
     v = sub.add_parser("volume", parents=[common]); v.add_argument("keywords", nargs="+")
     r = sub.add_parser("ranked", parents=[common]); r.add_argument("target"); r.add_argument("--limit", type=int, default=100)
