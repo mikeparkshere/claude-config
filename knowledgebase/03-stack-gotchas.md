@@ -5192,3 +5192,29 @@ An `exact` pattern with a trailing slash matched both `/team/name/` and `/team/n
 **Why:** WooCommerce core still routes `wc-api=` gateway callbacks after the legacy REST endpoints moved out to the plugin. Only `/wc-api/v1–v3/…` belongs to the plugin: those answer 401 with the plugin on and 404 with it off.
 **Fix:** Prove it on staging before deleting: `curl -X POST -d test=1 <site>/wc-api/WC_Gateway_Paypal/` should return core's `PayPal IPN Request Failure` page (500 on fake data) with the plugin both on and off. Then check `wp_woocommerce_api_keys` and `wp_wc_webhooks` are empty and the logs show no successful `/wc-api/v[1-3]/` calls.
 **First seen:** La Rocka! USA, 2026-12-10, WooCommerce 11.3.1. The only legacy-API calls in two months of logs were three 504s on `/wc-api/v2|v3/orders` from an outside client with no key.
+
+*⚠️ The four entries below come from La Rocka! UK/USA (app-larockauk, app-larockaus), the same Tier 2 project as the block above. Unharvested and unreviewed.*
+
+### WooCommerce: a shipping zone for countries the store doesn't sell to is inert — checkout never offers them
+**Symptom / When:** A client says "we ship to Europe", and the store has a Europe zone with rates set, but no EU customer has ever ordered. The checkout's country dropdown doesn't list any EU country.
+**Why:** Shipping zones only price destinations. Whether a country appears at checkout is `woocommerce_allowed_countries` (`specific`) + `woocommerce_specific_allowed_countries`, with `woocommerce_ship_to_countries` empty meaning "same as selling". A zone for a country outside that list is never reached.
+**Fix:** Compare the zones' locations against the selling list: `wp eval 'print_r(get_option("woocommerce_specific_allowed_countries"));'` beside `WC_Shipping_Zones::get_zones()`. To add the EU, merge `WC()->countries->get_european_union_countries()` (27) plus any non-EU zone members (CH) into the list. Back the option up first. Verify by quoting a checkout per country in a browser. Raise import VAT/IOSS with the client when a UK store starts selling to the EU; it's their decision.
+**First seen:** La Rocka! UK, 2026-12-10: the Europe zone (continent + CH, rates set) existed while the store sold only to GB, JP and AU. 31 countries after the fix; FR/DE/CH/IE quote £5.50.
+
+### Classic Woo theme: a single product with no related or upsell products lets the footer ride up beside the gallery
+**Symptom / When:** One product page (here the only product in its category) shows the site footer inside the summary column at desktop widths. Every other product page is fine.
+**Why:** Woo floats the gallery and the summary inside `div.product`. On most pages the `.related` / `.upsells` section after them clears the floats. With nothing related, nothing clears them, and the footer flows up beside the floats.
+**Fix:** `.woocommerce div.product { display: flow-root; }` contains the floats regardless of what follows. Test the product that has no related items, not a typical one.
+**First seen:** La Rocka! USA, 2026-12-10, `larocka` theme 0.2.1: the lone poster product.
+
+### `wp --skip-themes menu location assign` fails: the theme's menu locations don't exist without the theme
+**Symptom / When:** At a cutover, `wp --skip-plugins --skip-themes menu location assign main-menu primary` errors "Invalid location" right after `wp theme activate`.
+**Why:** Locations come from the theme's `register_nav_menus()` on `after_setup_theme`. `--skip-themes` never loads the theme, so no locations are registered. (Same root as the Bricks `--skip-themes` entries above.)
+**Fix:** Drop `--skip-themes` for menu location commands. Run them in the same breath as the theme switch: on UK the header showed no menus for about 25 seconds.
+**First seen:** La Rocka! UK, 2026-12-10, cutover to the `larocka` classic theme.
+
+### Gravity Forms removal: old `wp_rg_*` tables can hold entries that the GFAPI export misses — archive the tables before dropping them
+**Symptom / When:** Before deleting Gravity Forms data, the entries are exported with `GFAPI::get_entries()` and the counts look complete. The site still has legacy `wp_rg_lead`, `wp_rg_lead_detail` and similar tables from a pre-2.3 install.
+**Why:** GF 2.3+ reads only the `wp_gf_*` tables. Rows that the migration left behind in `wp_rg_*` are invisible to GFAPI, so a CSV export of every form and every status still misses them. Also, `status => any` isn't valid in GFAPI: loop `active`, `spam` and `trash` or the export is empty.
+**Fix:** Before the drop, `wp db export <file> --tables=<every wp_gf_* and wp_rg_* table>` and keep that file next to the CSVs. For a full Elementor + GF purge, the inventory that removed everything without breaking pages: `elementor_library` posts and revisions, the `elementor_library_*` terms, every `_elementor%` postmeta, `elementor%`/`_elementor%`/`gform%`/`gravityforms%`/`rg_gforms%`/`rg_form%`/`gf_%` options and their transients, `widget_gform_widget`, Elementor usermeta, the `wp_e_*` / `wp_gf_*` / `wp_rg_*` tables, `uploads/elementor/`. Run it on staging first, then compare status and title on every page.
+**First seen:** La Rocka! USA, 2026-12-10: 42 `rg_lead` rows not in either form's CSV export. 0 broken URLs on both sites after the purge.

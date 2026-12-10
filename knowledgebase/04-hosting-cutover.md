@@ -1392,3 +1392,25 @@ For a user pasting an SSH key into a terminal: the long line wrapped on copy and
 **First seen:** La Rocka! USA, found 2026-12-10, hit 07/19/2026 06:30 UTC, 2 days before the site got 7.0.2. The UK sister site and the 13 other webapps on the box were clean. **Not yet swept fleet-wide.**
 
 *Re-hit, not a new entry: "tools create `664`" (MMHN addendum above the seam). La Rocka! USA + UK, 2026-12-10: the project `CLAUDE.md` in each webroot (incident write-up included) served 200 as `text/plain` straight from nginx, so `.htaccess` couldn't help; `chmod 600` → 403. Bots were already probing `/CLAUDE.md` by name (10/28, 12/07). Candidate for the closer checklist: `stat -c %a CLAUDE.md` must read 600 on any webroot-hosted canon.*
+
+*Re-hit, not a new entry: "`umask 077` for a backup leaks into a Bricks CSS regen" (above). Same failure with **WS Form**: a `wp eval-file` import that ran under a shell-wide `umask 077` (set for a backup earlier in the command) wrote WS Form's compiled CSS as `600`, so the files returned 403 and the live contact form lost its styling for ~6 minutes. La Rocka! UK, 2026-12-10. The fix is the same: subshell the umask, or `chmod 644` the plugin's upload dir afterward. It applies to any plugin that compiles assets.*
+
+*⚠️ The three entries below come from La Rocka! UK/USA (parkshere2022), same project and status as the block above.*
+
+### Mailgun: a key the owner reports as revoked can still be live — retest every old key and expect 401
+**Symptom / When:** After a key rotation, the owner says the old keys are revoked. A testmode send with each old key still returns `200`.
+**Why:** Not pinned down. The first revocation evidently targeted something other than the keys in use. Both old keys could also `GET /v3/domains/<d>`, but so could the new domain sending keys, so that test doesn't tell an account key from a sending key.
+**Fix:** Keep each old key readable in a 600 backup until it's verified dead. After revocation: `curl -s -o /dev/null -w '%{http_code}' --user "api:$OLD" https://api.mailgun.net/v3/<domain>/messages --form-string from=t@<domain> --form-string to=<owner> --form-string subject=t --form-string text=t --form-string o:testmode=yes` must read `401`, and the same call with the new key `200`. Record both results.
+**First seen:** La Rocka! USA + UK, 2026-12-10: both old keys `200` after the first "revoked", both `401` after the second pass.
+
+### Deleting a webapp leaves its DNS record pointing at the box — the hostname lands on another client's site
+**Symptom / When:** After `DELETE /servers/{id}/webapps/{w}` (which also removes the webapp's database and DB user: verified by re-listing `/databases` and `/databaseusers`), `https://<deleted host>/` answers with another site's certificate and a 301 to that site.
+**Why:** nginx's catch-all server on the box takes any hostname it no longer has a vhost for. On parkshere2022 that's Clemente's, so `staging.larockausa.com` redirected to clementeworcester.com.
+**Fix:** Treat the DNS record as part of the delete: remove it the same day, then confirm with `dig +short A <host> @<authoritative ns>` returning nothing. Until then the hostname shows a cert warning and someone else's site.
+**First seen:** La Rocka! USA + UK staging sites, deleted 2026-12-10; DNS removed by Michael the same day.
+
+### Post SMTP's "prevent sender override" hides the site's real From — read it before choosing `MPD_MAIL_FROM`
+**Symptom / When:** Planning a Post SMTP → `mpd-mailgun-mailer` move. Post SMTP's logs show every message From one address, so it looks like the site's sender.
+**Why:** With `prevent_sender_email_override` / `prevent_sender_name_override` on, Post SMTP rewrites every From to its `sender_email` / `sender_name`. On La Rocka! UK that was `noreply@larockausa.com` (the **US** domain, DMARC `p=quarantine`) sent through `mailer.larockauk.com`, so UK mail was DMARC-misaligned for months while Mailgun showed only `delivered`. WooCommerce's own From underneath was `joe@larockausa.com`, also off-domain.
+**Fix:** Read `postman_options` (`sender_email`, `sender_name`, both `prevent_*` flags) and `woocommerce_email_from_*` before cutover. When the real From isn't on the sending domain, set `MPD_MAIL_FROM` to an address on it (the mailer moves the original From to Reply-To). Check the store's From name too: UK still said "La Rocka! USA".
+**First seen:** La Rocka! UK, 2026-12-10. Fixed with `MPD_MAIL_FROM=noreply@larockauk.com`; real contact mail delivered `250` with the submitter as Reply-To.
