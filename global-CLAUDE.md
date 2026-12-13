@@ -159,7 +159,7 @@ line both land here), `GET /servers/{id}/hardwareinfo` (`uptime`), `GET /servers
 2.20's auto-heal (30 min) is real but not guaranteed — it never fired on jbm003. SSH "Connection refused" from an
 outside IP on these boxes is usually **fail2ban** (sshd jail, iptables REJECT, 10 h ban), not the firewall.
 Full record: `server-provisioning.md` (private repo).
-⚠️ **Before booking panel time for a server-level directive, check the webapp's `stack`.** A `hybrid`
+⚠️ **Before booking panel time for a server-level directive, check the webapp's server: `phpVersion`, not `stack`.** The API reports `stack: "hybrid"` on OpenLiteSpeed webapps too, so `stack` alone can't tell them apart: `phpVersion` `lsphp…` means OLS (no `.htaccess` rules below apply as written; KB `04`, the OLS section), `php…rc` with `stack: hybrid` means nginx → Apache (found SLVPR, 2026-12-10). A `hybrid`
 webapp is nginx → Apache → FPM and **honors `.htaccess`**, so Apache directives work with no root, no
 sudo and no panel — every webapp checked so far is hybrid, WordPress and static alike. This is easy to
 miss because the boxes read as nginx-only. Prove it in a scratch dir before relying on it (drop a
