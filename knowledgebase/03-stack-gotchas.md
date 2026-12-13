@@ -40,7 +40,7 @@ Some facts referenced here have their full canonical home in bedrock — the `wp
 
 ## Index
 
-352 entries. Every title is written as what you would search for, so this list is the lookup surface: scan it, find the entry, then grep the file for that exact title. Titles ending `[stack:acss]` apply only on the ACSS stack (`00`, read protocol step 4).
+389 entries. Every title is written as what you would search for, so this list is the lookup surface: scan it, find the entry, then grep the file for that exact title. Titles ending `[stack:acss]` apply only on the ACSS stack (`00`, read protocol step 4).
 
 **Do not read this file cover to cover.** At ~35,000 words it will evict the knowledgebase that sent you here — see `00`, the fourth layer. The index exists so that instruction is followable rather than aspirational.
 
@@ -155,7 +155,7 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - CARTO basemaps (Positron / Voyager / Dark Matter) now require an API key — the failure is a watermark tile, not an error
 - Bricks Code element written headlessly renders nothing until you regenerate its code signature
 - A mockup's "reuse these classes" note goes stale after a builder rework — reconcile against live `bricks_global_classes` BEFORE building
-- Grid container: `_alignItems` is ignored, `_alignItemsGrid` is the operative key (unset emits `align-items: initial`)
+- Grid container: `_alignItemsGrid` is the operative key — `_alignItems` on a grid wins or silently loses by settings-key order (unset emits `align-items: initial`)
 - A grid column span or `grid-auto-rows: 1fr` must be reset to `auto` at the single-column breakpoint
 - `_conditions` remove a grid child but not its track — collapse the grid with `:not(:has())`
 - `Assets_Files::regenerate_css_files()` prints "Error: Control type number is not defined!" and still succeeds
@@ -190,6 +190,18 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - Bricks native `breadcrumbs` climbs the post CATEGORY on blog singles — "Home / Uncategorized / Title"
 - A Bricks outline button takes the Theme Style's primary button text color — on-accent text on a transparent fill
 - Bricks form error messages can't carry a link through `gettext`; inject them from `bricks/form/validate` instead
+- Empty element balloons to 90×90 in the builder canvas — `min-width`/`min-height` placeholder
+- Horizontal scrollbar after scrolling back up — Bricks mega menu left stale by a shrinking sticky header
+- Typed `_alignSelf: stretch` emits `!important` and `width: 100%`
+- Bricks' frontend layer centers every `figcaption`
+- Bricks query filters on 2.4.2: six things the markup and events don't tell you
+- A filter that should put a readable slug in the URL needs a taxonomy, not the ACF field
+- Bricks template build scripts must merge `_bricks_template_settings`, not replace it
+- Bricks Image Gallery masonry: items touch vertically — ACSS's `li` margin reset beats the layered gutter `[stack:acss]`
+- Bricks term query loop silently caps at the posts-per-page setting
+- Bricks merges a term archive's query into every posts loop on the page — the header mega menu went empty
+- Bricks 2.5's breaking changes are all checkable from the data before anyone opens a page
+- Bricks Image Gallery and BricksExtras lightboxes only show the attachment Caption — scope a caption filter to one element; empty alt leaves the link nameless
 
 **BricksExtras**
 
@@ -212,6 +224,9 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - BricksExtras Pro Slider — `slidePadding` is CSS padding on every slide, NOT Splide's `padding` option
 - BricksExtras Pro Slider — a hover-lift shadow is clipped by the track, and the clip window can't live on the track
 - BricksExtras before/after renders nothing server-side — verify headless with Playwright, and beware the screenshot-timing false alarm
+- BricksExtras sticky header never activates unless a breakpoint is chosen — and cannot cover phones under 480px
+- BricksExtras Social Share: custom email body isn't URL-encoded, and the label span carries the button look
+- BricksExtras Pro Slider (Splide) in loop mode with one slide: four clones, still draggable
 
 **Frontend Toolkit (animations)**
 
@@ -219,6 +234,8 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - Frontend Toolkit `staggerObserver` does not pick up AJAX-injected children inside an already-fired stagger parent
 - Frontend Toolkit — never put `.anim-*` on a content wrapper taller than the viewport
 - Frontend Toolkit — measure the fold before choosing reveal targets; on a short site the card-grid stagger animates above-fold content
+- Motion: pre-hiding the LCP element for a JS intro costs the whole script load in LCP (+2.2s on Lighthouse mobile)
+- Motion: SplitText on a whole Splide slider at load, plus a per-word start state, blocked the main thread for 1.6s at 4x CPU
 
 **ACSS**
 
@@ -251,6 +268,11 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - ACSS `option-forms` ships ~145 KB of `.form--light` / `.form--dark` rules — about 40% of `automatic.css`, used only if an element carries those classes `[stack:acss]`
 - Right-click in a Bricks field opens Advanced Themer's near-empty variable panel, not the ACSS menu — AT's "CSS Variables Picker" takes the click `[stack:acss]`
 - Removing ACSS: it styles Bricks elements by element type, not by class — a DB-only port silently loses section layout, gaps, the button box and rich-text flow `[stack:acss]`
+- ACSS Color Scheme Switcher throws on Bricks 2.4 — `#bricks-toolbar` no longer exists `[stack:acss]`
+- ACSS primary buttons set an ink focus ring — invisible on dark sections `[stack:acss]`
+- ACSS's form defaults point at palette slots a governance-minimal palette has disabled `[stack:acss]`
+- ACSS already spaces Post Content — hand-set margins on `h2`/`ul` inside it double up or zero out `[stack:acss]`
+- ACSS `ul.list--none` resets `margin-block` at (0,1,1), so a typed vertical margin on the list's own class does nothing
 
 **ACF**
 
@@ -282,6 +304,10 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - ACF `update_field()` by field KEY on an unregistered group silently writes the KEY as the meta key — verify the registration, not the file
 - Bricks `{acf_<name>}` tags are keyed on the field NAME across every group — a new field named `phone` silently hijacks an options-page `{acf_phone}`
 - ACF `date_picker` values (`Ymd`) render as the day before through `wp_date( strtotime() )`
+- `(array) get_field()` on an empty relationship returns `['']` — and `get_the_title( '' )` is the current post's title
+- ACF bidirectional relationships don't backfill, and a link made from the far side lands at the end of the list
+- ACF image field previews ignore a size cap in CSS — ACF writes it inline on the wrapper
+- ACF options page: a scripted save with an empty required field returns HTTP 500 — that's ACF's validation, not a crash
 
 **WordPress core — CPTs, rewrites, canonical, mail**
 
@@ -301,6 +327,10 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - A default-featured-image fallback on `post_thumbnail_id` leaks into REST `featured_media` — exclude admin and REST
 - Posts live at the site root under `/%postname%/` — no URL-prefix rule can gate "the blog"
 - A staging-only file or a staging-named hostname check is one sync away from gating the wrong environment
+- A category base equal to the posts page's slug breaks the blog's pagination
+- A sorted taxonomy's edit-screen tag box saves its terms back alphabetically — every Update wipes the entry order
+- `add_meta_box()` refuses an id that was removed on the same screen — rename a core box in place instead
+- A custom excerpt meta box double-escapes on every save: `post.php` already ran the excerpt through `format_to_edit()`
 
 **Rank Math + Bricks**
 
@@ -320,6 +350,7 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - Rank Math: a per-term robots override beats the taxonomy-wide noindex
 - Rank Math's live description isn't always its stored template
 - SEOPress Free: posts page title, `%%page%%`, and untrimmed excerpts
+- Testimonials: no review or star markup for the business's own reviews
 
 **Mailster**
 
@@ -411,6 +442,9 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - `<details>` content can't be force-shown on desktop (Chrome `::details-content` content-visibility)
 - A `*/` inside a CSS comment silently eats the NEXT rule
 - CSS custom properties do not substitute inside `url("data:image/svg+xml,…")`
+- `mix-blend-mode: multiply` shows a white box inside an `isolation: isolate` parent with no background
+- A grid whose side items are sometimes not output: the main item auto-places into the wrong track
+- An overlay copy of inline text sits high when the text has a tight line-height
 
 **Fonts**
 
@@ -435,6 +469,7 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - `wp post term remove` takes a slug/name, not a term_id — and reports success either way
 - `wp plugin list` reports "version higher than expected" for premium plugins with no wp.org slug — it is a permanent false positive, not a signal
 - `get_page_by_path()` as an import existence-check silently matches ATTACHMENT slugs — imports skip real posts
+- A PHP arrow function in a tree-patch script captures the tree by value: an index re-read after a splice is stale
 
 **Analytics & search measurement**
 
@@ -442,6 +477,7 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - GA4 silently restates closed historical windows — never put a decimal on a GA4 share
 - A GSC "average position" is a window average — so a length-matched pair of windows is the only honest before/after
 - `esc_js()` on a URL query string inside a `<script>` breaks it: `&` becomes `&amp;`, so a GTM environment never applies
+- A direct Google "write a review" link needs the Place ID — the Maps `cid` link can't be converted
 
 **Diagnostic patterns**
 
@@ -454,6 +490,7 @@ Group labels below are bold rather than headings on purpose — `###` here would
 - A regex delete across a PHP file can silently remove hundreds of lines — and `php -l` will not notice
 - A hidden tab freezes transitions and `requestAnimationFrame` — a focus ring "missing" and a measurement script that hangs
 - Diagnostic: stop reasoning about the cascade — dump the matched CSS rules via CDP
+- Contrast audits: `color-mix()` computes to `color(srgb 0–1 …)`, not `rgb()` — a 0–255 parser reports everything as ~1:1
 
 
 ## WordPress + Bricks Builder
@@ -645,6 +682,7 @@ $el['settings']['displayMode'] = 'button';
 ```
 Template type can stay `archive` — Bricks treats type as a UI hint; matching is by condition.
 **First seen:** AHML, 2026-04-27 — Blog Archive hero never rendered on `/blog/`.
+**Extended (SLVPR, 2026-10-17) — category archives need a second template.** The `content` template matched to the posts page is never considered on a category archive: there Bricks matches only templates of type **`archive`**, so a term condition (`archiveType: term`, `archiveTerms: ['category::all']`) added to the content template does nothing. Make a second, `archive`-type template with the term condition; to keep one layout, script a copy of the posts-page tree into it overriding only what differs (H1, lede), and re-run it after any builder save on the source. A loop on `is_archive_main_query` works unchanged in both. (02's "one template can hold both conditions" means two archive conditions on one archive template.)
 
 ### Bricks filter active state — color must be set on `.brx-option-text`, not the `<label>`
 **Symptom:** A filter facet's active pill has low-contrast text. Setting `color` on the wrapper `<label>` does nothing.
@@ -837,6 +875,7 @@ Related, different mechanism: *Theme Style `containerMaxWidth` only reaches ROOT
 The same cap stacks with BricksExtras' own `.x-slider{width:100%}` on a slider root (see the Pro Slider clip-window entry).
 **Verify:** measure, don't eyeball. Compare the element's `getBoundingClientRect()` left/right against its parent's border box.
 **First seen:** WCDP, 2026-09-11 — twice in one afternoon: a Pro Slider clip window, then a card photo meant to bleed to the card edges. The second time it was recognised from measurement in under a minute. `_widthMax: 'none'` survived a builder save (readback verified).
+**Extended (SLVPR, 2026-10-24) — a third face: intrinsic widths.** `width: max-content` is clamped too. A CSS marquee track (nowrap, two copies of the set, `translateX(-50%)`) resolved to the container width (1,320 px of an 8,260 px row), so `-50%` was half the container: it crawled at 6 px/s against 40 and the loop seam would jump. Same fix, `_widthMax: 'none'` (or `max-width: none`) beside `width: max-content`. Verify: the second set's `offsetLeft` minus the first's equals half the track's rendered width.
 
 ### Bricks button with an ACSS `btn--` class ignores an equal-specificity author rule: ACSS outranks it, `@layer bricks` doesn't
 **Symptom / When:** A rule like `.header-bot__cta { display: none }` renders into the page but the button stays visible, or a `border-color` won't change. It looks like `@layer bricks` is winning. It isn't.
@@ -852,6 +891,8 @@ For `border-color`, a doubled class only ties ACSS at (0,2,0), so it wins only i
 **Other direction:** a third-party plugin's unlayered CSS beats anything inside `@layer bricks`, including typed Bricks controls and `_cssCustom` at any specificity. BricksExtras' `.x-offcanvas_inner { background: #fff }` beat the typed `offcanvas_color` control's `#brxe-<id> .x-offcanvas_inner`. Override those in the child theme, or with `!important` in `_cssCustom`.
 **Diagnostic:** read the winner from CDP's matched rules before reasoning about it ("Diagnostic: stop reasoning about the cascade"), and check each rule's `layers` array.
 **First seen:** KSCBS, 2026-05-17 — a hide-below-600 rule on `.header-bot__cta` rendered but did not hide the button. (Distinct from the inline-CSS doubled-class entry at the top — different mechanic, same fix.) · MMHN, 2026-10-08 — the BricksExtras offcanvas background. · **Corrected MMHN, 2026-11-06:** this entry blamed `@layer bricks` and called it a possible Chromium quirk. Tested both source orders on Bricks 2.4.5 / ACSS 3.3.6 with the real layer sheet: the layer never won an equal-specificity fight, and CDP names the two ACSS rules. That KSCBS hit the same ACSS rules is an inference, from the same two properties on a button; KSCBS wasn't re-run.
+**Extended (SLVPR, 2026-10-08, ACSS 3.3.6 / Bricks 2.4.2):** A typed `_display` key loses the same way (`'_display:tablet_portrait' => 'none'` emits `.x` at (0,1,0) against ACSS's `a[class*="btn--"]` at (0,1,1)) while looking authoritative in the builder. Keep the doubled-class `_cssCustom` rule, drop the typed key, and comment why the custom rule is load-bearing: it reads like a duplicate, and deleting it here put the Contact button back on phones and pushed the burger off-screen.
+**Extended (SLVPR, 2026-12-13, Bricks 2.5 + BricksExtras 1.7.4) — global classes too, by source order.** Global-class CSS prints inline and unlayered, so it beats `@layer bricks` but only ties BricksExtras' unlayered component CSS at (0,1,0), and BricksExtras enqueues after it: `burgertrigger.css`'s `.brxe-xburgertrigger { display: inline-flex; color: inherit }` beat a burger class's typed `_display` and color (burger visible at every width, ink icons on a charcoal header). Fix without `!important`: a doubled class (`.x.x`, 0,2,0) in the class's `_cssCustom`, with the typed values moved into it so each value has one home. To find every case, headless-scan each rule in a `bricksextras` stylesheet for elements also matched by an inline global-class rule setting the same property, then read the computed value. Classes whose selectors use descendants already win.
 ### Bricks — `*{border-color}` plus a default 1px border on native inputs = "ghost" borders on every form
 **Symptom / When:** A form built with any plugin emitting native `<input>`/`<select>`/`<textarea>` renders with a 1px light-grey border on every field, even when the form plugin sets border-width to 0. Author CSS to strip it at equal specificity does not fully take.
 **Why:** Two rules inside `frontend-light-layer.min.css`, both in `@layer bricks`: `* { border-color: var(--bricks-border-color) }` (`#dddedf`), and `.input, input:not([type=submit]), select, textarea { border-style: solid; border-width: 1px }`. Per the layered-cascade entry above, equal-specificity author rules lose the color portion.
@@ -971,6 +1012,7 @@ System stacks work as literals (`"sans-serif"` is a valid CSS keyword). Named fa
 **Fix:** Style the caption as what it is, light text on a dark scrim. A caption *below* the image means overriding `position`, `bottom`, `background` and `text-align` together, so decide whether the overlay is fine first.
 ⚠️ **Method trap, not Bricks:** a contrast check that finds the backdrop by walking ancestors for a non-transparent `background-color` skips a gradient entirely (it is `background-image`) and reports the page background. That is how a legible white caption measured 1.05:1. Sample rendered pixels behind the text (screenshot the element with `color: transparent`), or read `backgroundImage` explicitly.
 **First seen:** Clemente, 2026-08-06 — a news single's featured-image caption, set light on purpose, was wrongly flagged as an AA failure on a `background-color`-only measurement; re-measured from pixels at 5.4–9.7:1 across three captioned posts.
+**Same on the Image Gallery (SLVPR, 2026-10-11):** `.brxe-image-gallery .bricks-image-caption` is the same overlay (absolute, bottom 0, gradient, white, centered), with no typed control for a caption below. Override on the gallery's class: `position: static; padding: 0; background: none; color: …; text-align: left; margin-top: …`. Markup is already `li > figure > a > img` + `figcaption`, alt and caption from the attachment; with `link: lightbox` + `lightboxCaption: true` PhotoSwipe shows the same caption.
 
 ### Wrapper-block-as-figure inherits UA `figure { margin: 1em 40px }` — Bricks zeros it only for `figure.brxe-image`
 **Symptom / When:** A captioned photo built as a block with `tag:"figure"` (case (c) above) renders with a visible gutter — ~16px top/bottom, ~40px left/right — inside its container. The wrapper class sets no `_margin`, the parent has no padding, the image fills the figure. The gutter persists.
@@ -1211,6 +1253,7 @@ return $context === 'image' ? [ (int) $id ] : (string) $id;
 **Why:** When `useDynamicData` is set, Bricks resolves from the dynamic value at render and ignores the stored `id`/`url` — those are canvas preview only. Empty dynamic value → no image markup at all.
 **Fix:** Don't treat the stored id as a fallback. Either keep the dynamic source always populated, or use a tag with its own fallback / a conditional second element gated on the source being empty. **Often this is the behavior you want:** an imageless section is usually a better "no photo yet" state than the wrong placeholder photo on every item.
 **First seen:** TAB, 2026-06-09 — hero images rewired to `{featured_image}` with an old placeholder still stored on the element; posts without a featured image render no hero `<img>`, confirming preview-only.
+**Second consequence — media-reference sweeps (SLVPR, 2026-10-14):** the dead preview pair stays in the settings object after an image is switched to dynamic data (`{"useDynamicData":"{acf_…}","id":74,"url":"…"}`), and every revision keeps its own copy. A pre-delete sweep of `_bricks_page_content_2` for an attachment ID or URL therefore reports false hits. Judge by the element (if `useDynamicData` is set, the pair doesn't render), ignore `post_type = revision`, update the pair on the live tree so later sweeps run clean, and confirm on the rendered page with a cache-buster before deleting.
 
 ### Bricks DOES resolve dynamic data inside custom `_attributes` — and a loop-aware tag resolves per-item there (use a delimiter, not JSON)
 **Symptom / When:** You need a per-loop-item value on a `data-*` / `aria-*` attribute and don't know whether Bricks resolves a `{tag}` in an attribute value, or whether it's per-item in a loop.
@@ -1224,6 +1267,7 @@ return $context === 'image' ? [ (int) $id ] : (string) $id;
 **Fix:** Gate directly — enabled variant `compare:'empty_not'`, disabled variant `compare:'empty'`. No custom tag needed. **The text render is a red herring; verify on a real toggled item.** `compare: 'empty'` needs no `value`; `conditions.php` casts to string and tests `=== ''`.
 **The same inverse pair does two more jobs.** (1) **One loop, two branches:** two sibling elements in a loop item, gated inverse on one per-row tag, render exactly one per iteration (a logo for the rows that need it, a text link for the rest). The tag must be on `render_content` and read `\Bricks\Query::get_loop_object()` so it re-evaluates per row. Build the gate on the question you are actually asking: "does this row *require* a logo?" was a separate flag on one row, while "does it *have* one?" was true for six of nine and would have shipped six mismatched marks. (2) **Ship-reduced-now, restore-later:** keep the full build gated `empty_not` and a stand-in gated `empty` on one switch tag. Both stay in the tree, so nothing is rebuilt or drifts. Gate the *contents* of a shared wrapper rather than the wrapper, so the heading renders once; keep copy that assumes the full build on the gated side with a neutral twin on the other; and verify both states anonymously (see the maintenance-mode `should_apply` bypass).
 **First seen:** TAB, 2026-06-08 — per-item card routing; nearly added a custom tag before confirming empty/empty_not already switch correctly. · **Clemente, 2026-08-03** — a partner loop rendering a logo for one row and text links for the rest. · **Clemente, 2026-09-08** — a donate capture form swapped for a plain CTA at launch, restorable by one switch.
+**Contrast — an ACF repeater (SLVPR, 2026-10-11, Bricks 2.4.2):** `{acf_<repeater>}` resolves to the **row count**, `"0"` when empty, which is non-empty, so `empty_not` never hides. `compare: '>'` with `value: '0'` fails too: `conditions.php` only re-reads `$condition['value']` when it is truthy, and `'0'` isn't. Use `'compare' => '>=', 'value' => '1'`; no gate tag needed. Verify by emptying a real post's repeater (back it up raw with `get_field( $name, $id, false )` first).
 
 ### ACF `true_false` rendered into a Bricks custom `_attributes` value outputs `"True"` / `"False"`, not `"1"` / `"0"`
 **Symptom / When:** A loop card sets `data-x = {acf_<bool>}` to drive an attribute-selector style (`[data-x="1"]{…}`). The style never applies, even where the field is on.
@@ -1264,6 +1308,7 @@ The sibling options `bricks_global_classes_locked`, `_trash`, `_timestamp` and `
 **Closing the tab does not clear `_edit_lock`.** It only stops the heartbeat refreshing it, and WordPress lets the lock expire. So "I closed it" plus a 60-second-old lock is ambiguous; what proves the builder is shut is the timestamp **aging past 150s without advancing**. Poll it. The revert's blast radius is site-wide too: renames, new classes and typed settings on any class come back, not just the open page's tree.
 **The lock comes only from heartbeat, and a save doesn't touch it.** Bricks' `heartbeat.php` calls `wp_set_post_lock()` on each tick (30-second interval, unless another user holds the lock), and no save path sets it. So a lock under 150 seconds does mean an open builder on that post. An old lock proves nothing, for three reasons: **Perfmatters' `disable_heartbeat` (`allow_posts` or disabled everywhere) removes the heartbeat script from the builder entirely**, so no lock is ever written, and two editors get no "locked" warning either; the lock is per post while `bricks_global_classes` is site-wide, so a builder open on another page leaves this post's lock clear and can still clobber classes; and a session shorter than the first tick leaves none. Check `perfmatters_options['disable_heartbeat']` first. Then use `bricks_global_classes_changes` for what was saved, and ask before writing to a builder-maintained tree.
 **First seen:** TAB, 2026-06-22 — typed-setting edits on four shared classes verified live in raw DB + render, then reverted (3 of 4) within ~2 min while a builder tab was open. Held permanently once the builder was closed. · **Extended:** pkjsupport, 2026-10-07 — a template was open in the builder (lock 12s old) while the CLI removed fields from it; caught only because a lock query happened to run in the same command. The gate above came out of it. · **Extended:** MMHN, 2026-07-21 — three class renames plus a 12-element tree collapse, both by CLI, both reverted about seven minutes later by a save from a session open the whole time; re-applied against a confirmed-stale lock, and it held. · **Clemente, 2026-08-23** — 21 classes written and verified, then reverted 30 seconds later by a builder tab open on another page; the change log named the save, and the same save carried a real spacing edit that the pre-write backup would have undone. · MMHN, 2026-10-08 — templates saved with no fresh lock. **Settled 2026-11-06:** a headless builder open 3.5 minutes on Bricks 2.4.5 with `allow_posts` sent no heartbeat, and no page or template had gained a lock since the setting went on.
+**Extended (SLVPR, 2026-10-25) — a scratch page is the usual culprit.** Pasting class-library sections (Brixies-style ACSS sections) into a sandbox page adds 6–25 global classes per paste plus Code elements with page CSS/JS, and keeps a builder tab open for a long time. A sandbox tab opened before 16 classes were written by CLI saved and removed all 16; `bricks_global_classes_changes` showed the count drop on that save (`referer` the sandbox, `bricks_save_post`), which is how to prove which tab did it. Restore by re-running the idempotent script (same ids). When the scratch page goes, sweep the paste's classes (audit `_cssGlobalClasses` ids and raw ids in every live tree, names in theme/plugin/docs).
 
 ### Editing a SHARED global class from a page where it's a secondary consumer silently restyles its primary home
 **Symptom / When:** A finished, signed-off template quietly loses part of its layout (a centered column goes flush left, a width changes) with no edit to that template, no change to its element tree and nothing in its build history to explain it. It surfaces days later on a page nobody touched.
@@ -1336,6 +1381,7 @@ A single class (0,1,0) beats bare `blockquote` (0,0,1), and an unlayered inline 
 **Why:** Bricks already emits `aria-current="page"` on any link whose resolved href equals the current request URL — **exact match only, NOT ancestors** (verified: on `/projects/category/decks-porches/` the Decks chip gets it; the `/projects/` "All" chip does not). The current item is already flagged in server-rendered markup.
 **Fix:** Style from the attribute — `.chip[aria-current="page"]{ …active… }` (`aria-current` has no typed control, so this is legit `_cssCustom` on the base class). Remove any hardcoded active class and any static `aria-current`. Server-rendered (no flash), DRY (one rule covers every link including a "show all" root link, which lights up only when that root is current), and the a11y signal is correct for free.
 **First seen:** TAB, 2026-06-09 — filter chips; an "All work" chip hardcoded active showed active on category pages too.
+**Extended (SLVPR, 2026-10-17):** a *dynamic* `aria-current` in `_attributes` (a tag returning `page` / `false`) is the same mistake as a static one: Bricks merges its own attribute with the custom one (`base.php`, since 1.8) and renders `aria-current="page page"`. Set nothing; style from `[aria-current="page"]`.
 
 ### Bricks form `fromName` / `fromEmail` / `emailTo` / `emailSubject` are read ONLY by the Email action
 **Symptom / When:** A Bricks form (e.g. on a custom login / lost-password / reset-password page) carries leftover placeholder email settings — a bogus `fromName`, a stale subject. It looks like the user-facing auth emails will send with that bogus From name.
@@ -1441,6 +1487,9 @@ foreach ( get_option( "bricks_global_classes", [] ) as $c ) {
 **Verify:** measure, don't look. For the row facets, compare `el.getBoundingClientRect().width` on a row against its parent (they must match), and take a narrow-viewport screenshot. The DB is right, the emitted CSS is right and the desktop render looks right in every one of these cases. A tall single column from the `column-count` facet can also push later sections past a scroll-reveal trigger, so "content below never fades in" can be a layout bug rather than an animation one.
 Related: `.brxe-block` / `.brxe-container` flex-column default (the `.gap--N` entry in ACSS), and ACSS's `section > div` column rule.
 **First seen:** WCDP, 2026-08-18 — a numbered steps card whose counter badge stacked above its text (`div`); the same dead settings sat in three other classes on the page, one shipped a fortnight earlier and reviewed twice. Same day, a 390px screenshot showed the external-link arrow wrapping below the title on tool cards and six directory cards, on every mobile visit since they were built (`flex-wrap`); and a key-dates `dl` whose rows ended at different x positions (`align-items`). · WCDP, 2026-08-20 — an event-card date badge and a share-link list both stretched to full width (`width: 100%`). · WCDP, 2026-08-22 — a history honor roll's `column-count: 2` rendered as one tall column (`display: flex`). Same day, new county-office rows exposed the `align-items` facet on **every** row device already shipped: 933, 837, 1200 and 1200px wide inside a 1320px container, all narrow since the day they were built, all fixed with one class edit each. Base rules re-verified against Bricks 2.4.2, 2026-09-30. · **Extended:** THM, 2026-08-30 — a wrapping credit line had a ~30px row gap against a 13.5px column gap (gap axis). THT, 2026-09-06 — an `aside` CTA card's eyebrow and heading centered over left-aligned text (`.brxe-section`). · **Clemente, 2026-06-21** — footer mobile centering: `justify-items`/`align-items` left links and logo pinned left. · **Clemente, 2026-07-26** — a footer inline list stacked one `<li>` per row. · **Clemente, 2026-08-03** — a split CTA showed a 30px gap between its panels (measured headlessly from bounding rects), and a section-head action slot centered at 390 under `_alignItems: center`.
+**Extended (SLVPR, 2026-09-26 / 2026-10-11, Bricks 2.4.1–2.4.2):** Four more defaults from header builds. (1) Nav (Nestable) wraps each direct text-link child of its items `ul` in a generated `<li class="menu-item">`, not flex, so the link can't stretch to the bar height: style it from the list class, `.x > li { display: flex }`. (2) `.brxe-dropdown` is `flex-direction: column`, so `.brx-submenu-toggle` takes content height: `flex-grow: 1` on the toggle. (3) Never put `_display` on a static (accordion) Dropdown's content class: it outranks Bricks' closed-state `display` rule, so the closed accordion keeps its full height. (4) A grid with a height floor (`_heightMin: 100svh`) that stacks to one column shares that height among its rows; set `grid-template-rows: auto 1fr` at the stacking breakpoint. (A `block` column with a height floor wraps its tall child into a second column: the `flex-wrap` facet above, fix `_flexWrap: nowrap`.)
+**Extended (SLVPR, 2026-10-09/11):** two more faces of `width: 100%`. (1) A loop wrapper inside a sentence ("Filed under {service}"): `hasLoop` needs a layout element, and `.brxe-block` stays flex and full-width even with `customTag: span`, so the loop breaks onto its own line; `_display: inline` + `_width: auto` on its class. (2) `_gridItemJustifySelf: end` on a Block grid item emits and moves nothing, because the Block already fills its track; align its content instead (`_alignItems: flex-end`, with a breakpoint reset where the grid stacks), or `_width: auto`. `_alignSelf` (block axis) does work.
+**Extended (SLVPR, 2026-10-25) — no bullets.** A `block` with `tag: li` is a flex box, and only `display: list-item` generates a `::marker`, so a list of blocks draws no bullets while DevTools still reports `list-style-type: disc` on the `ul` and `li`; an indent on the `ul` then holds space for markers that never exist. No bullets wanted: drop the indent. Bullets wanted: `_display: list-item` on the item class (check the marker renders) or a non-layout element for the `li`. Judge by pixels, not computed `list-style-type`.
 
 ### A Bricks element with a link is wrapped in an `<a>` — the WRAPPER is the flex item, not the element
 **Symptom / When:** A typed `_margin` (or any box value meant to move siblings) on an element in a flex row changes nothing, though the CSS emits and `getComputedStyle` on the element reports the value.
@@ -1593,6 +1642,7 @@ LC_ALL=C grep -a 'POST /wp-admin/admin.php?page=<options-slug>' <webapp apache a
 **Fix:** Read the web server's access log. A builder session is `GET /<path>/?bricks=run`, followed by a `POST /wp-admin/admin-ajax.php` with a response of about 290 bytes and the `?bricks=run` referer. That POST is `bricks_save_post`. Then diff the tree against a pre-save snapshot to look for strips. Bricks' prettifier gives a second tell: after a builder save of the classes, `_cssCustom` strings come back with newlines and indentation.
 **Two more save signals.** `pre_update_option_bricks_global_classes` fires when a save carries the classes. In the 2.4.5 save code that is when classes are among the unsaved changes, or on every save with `builderGlobalClassesSync` on (ETS saw them on a no-edit save; whether that box has sync on is unchecked). So a snapshot hook on that option records many saves but not necessarily all, and its referer (also in the PHP error log, `…/?bricks=run`) names the template that was open. If the hook skips identical writes, it records only saves that changed a class. ⚠️ **Corrected (ETS, 2026-11-10, Bricks 2.4.5): a save with nothing edited does not re-post the tree, so it certifies nothing about it.** With no edit, Ctrl+S sends `bricks_save_post` with the global classes (always) and a template screenshot, and **no `content` field**; the tree in the DB is untouched. A byte-identical readback after such a save proves only that nothing was written. **Settled 11/15/2026: no builder save certifies a shape**, with or without an edit, because a save that carries the tree keeps unknown keys too (MMHN 11/06, planted bad keys; 2.4.5 builder JS has no general validator). Use these signals to prove *that* a save happened (stale-tab forensics, the entry above), never that a key is right; verify keys by the rendered page (`02` → "Verifying a CLI-written tree"). This passage previously recommended a carried save ("change an element `label`, save, then diff") to certify a tree, and before that "a builder round-trip that changes nothing is the golden rule passing outright."
 **First seen:** WCDP, 2026-09-12 — clearing builder-save debt on a page. The readback was byte-identical and `post_modified` hadn't changed, which would have read as "not saved" without the log. · **Extended:** MMHN, 2026-07-21 — a CLI-built archive template was reported unsaved on an unchanged `post_modified`; the class-snapshot hook proved the save, which had stripped nothing.
+**Extended (SLVPR, 2026-10, Bricks 2.4.1–2.4.2):** two points that sit alongside the above. (1) On a save that carries the tree, the revision Bricks writes held the *pre-save* tree, so it is a ready baseline when no snapshot was taken: `R=$(wp post list --post_type=revision --post_parent=<id> --orderby=ID --order=DESC --field=ID | head -1)`, then diff `_bricks_page_<area>_2` on `$R` against the post (both through `jq -S 'sort_by(.id)'`). Global classes have no revision; snapshot `bricks_global_classes` before handing over. Observed on 2.4.1, not re-read in the 2.4.5 source. (2) Under browser automation the first save after the builder loads was often dropped, and an automated ⌘S was unreliable; the toolbar Save button did better. Confirm each save in the access log as above before reading anything into a diff.
 
 
 ### Frontend-only JS widget (Leaflet map etc.) renders as a blank box inside the Bricks builder canvas — looks clobbered, isn't
@@ -1646,12 +1696,12 @@ Also read what the sibling built page actually references (`_bricks_page_content
 **First seen:** Highland, 2026-07-01 — about-page mockup asserted `hh-*` reuse; recon showed all those shared components had been renamed in the homepage rework, so the build reused `dark-cta-band`/`mpd-section__header`/`trust-strip__item` and used page-scoped `about-*` blocks instead. (Reconciling class contracts against live state is the front-half "token/skip remap" step of `02` extended to class names.)
 
 
-### Grid container: `_alignItems` is ignored, `_alignItemsGrid` is the operative key (unset emits `align-items: initial`)
+### Grid container: `_alignItemsGrid` is the operative key — `_alignItems` on a grid wins or silently loses by settings-key order (unset emits `align-items: initial`)
 **Symptom / When:** Grid items won't stretch to equal height (or an `_alignItems` value on a grid class does nothing). Rendered CSS shows `align-items: initial` — a value never present in any setting.
-**Why:** Bricks splits the control per display mode: `_alignItems` is the flex control and doesn't emit when `_display: grid`; the grid control is `_alignItemsGrid`, and when it's unset Bricks emits `align-items: initial` for grid containers (`initial` → `normal` → stretch, so the default behaves correctly — but the emitted `initial` misleads an audit into thinking a value is set).
-**Fix:** On grid classes, set/unset `_alignItemsGrid` (unset = stretch). Audit tip: a class carrying both keys (e.g. `_alignItems: start` + `_alignItemsGrid: center` on `home-diff__container`) is really centered — the flex key is dead weight under grid.
+**Why:** Bricks splits the control per display mode: `_alignItems` is the flex control and `_alignItemsGrid` the grid one. On a grid, Bricks emits its `align-items: initial` default **in the same rule** as whatever you set, in the order the settings keys sit in the element's settings. Tested 2026-12-13 on Bricks 2.5 with an in-memory CSS compile: `_display` then `_alignItems: center` emits `align-items: initial` then `align-items: center` (center wins); `_alignItems` stored *before* `_display` emits `center` then `initial` (initial wins, the value is silently lost). `_alignItemsGrid: center` emits `initial` then `center` and always wins; with both keys set the rule reads `initial | flex-start | center`. When `_alignItemsGrid` is unset, the emitted `initial` (→ `normal` → stretch) behaves correctly but misleads an audit into thinking a value is set.
+**Fix:** On grid classes, set/unset `_alignItemsGrid` (unset = stretch), never the flex key: whether `_alignItems` works on a grid depends on key order, which a builder save or a script can change. Audit tip: a class carrying both keys (e.g. `_alignItems: start` + `_alignItemsGrid: center` on `home-diff__container`) is centered, because the grid key prints last; remove the flex key so the result doesn't depend on order.
 **`initial` also appears when the value IS set.** With `_display: grid`, Bricks emits its `align-items: initial` default first and appends your typed `_alignItemsGrid` later **in the same rule**; last declaration wins, so the typed value is live. Print the whole rule before calling it dropped (`python3 -c "import re,sys; print(*re.findall(r'\.my-class *\{[^}]*\}', open(sys.argv[1]).read()), sep='\n')" page.html`). A truncated `grep -o … | head -c 190` cuts the rule before the winning declaration and manufactures a defect.
-**First seen:** Highland, 2026-07-03 — `.home-services__secondary` items wouldn't equal-height; class had `_alignItemsGrid: center`; removal restored stretch. · **Clemente, 2026-08-25** — `_alignItemsGrid: baseline` nearly reported as a Bricks defect from a grep truncated at 190 characters.
+**First seen:** Highland, 2026-07-03 — `.home-services__secondary` items wouldn't equal-height; class had `_alignItemsGrid: center`; removal restored stretch. · **Clemente, 2026-08-25** — `_alignItemsGrid: baseline` nearly reported as a Bricks defect from a grep truncated at 190 characters. · **SLVPR, 2026-10-09 (Bricks 2.4.2)** — `_alignItems: center` on four grid containers rendered centered (the value printed after `initial`), contradicting this entry's earlier "doesn't emit" claim; settled by the 2026-12-13 key-order test on Bricks 2.5.
 
 ### A grid column span or `grid-auto-rows: 1fr` must be reset to `auto` at the single-column breakpoint
 **Symptom / When:** A card spanning two tracks (`_gridItemColumnSpan: 'span 2'`) or a grid with equal-height rows (`_gridAutoRows: '1fr'`) looks right on desktop. At mobile width, either the grid overflows its container and drags the page wider, or every stacked card stretches to the height of the tallest. There's no error.
@@ -1807,6 +1857,7 @@ wp eval 'foreach(get_posts(["post_type"=>"bricks_fonts","numberposts"=>-1]) as $
 ```
 Then confirm on the rendered page — `curl … | grep -oE 'font-family:[^;}]*' | sort -u` should list only real families. Also grep the rendered HTML for `{acf_` to catch unresolved tags, and read the form settings for the origin site's email config.
 **First seen:** Highland, 2026-08-04 — three auth pages imported as wireframe bones emitted `font-family:"highland-home-kit-before_001"` (font id 154 was a *kitchen photo* locally) and `alt="{acf_business_info_company_name}"`, plus `fromName: acss.brixies.co` on every form. · **Clemente, 2026-07-26** — the same imported auth-page template: every submit button emitted `font-family: "Lost Password"` because the same imported font id resolved to a revision of the Lost Password page.
+**Extended (SLVPR, 2026-09-26, Bricks 2.4.1):** If the `custom_font_<id>` doesn't exist on the target site at all, Bricks emits `font-family: ""` (not nothing, and not a fallback). Strip or remap `_typography.font-family` on every imported class.
 
 
 ### Dynamic tags do NOT re-resolve inside the value a custom dynamic tag returns
@@ -1885,6 +1936,7 @@ add_filter( 'bricks/maintenance/should_apply', function ( $apply ) {
 `curl -sk -o /dev/null -w '%{http_code} %{redirect_url}' "https://<site>/no-such-page/?mytest=RANDOM_TOKEN&cb=$RANDOM"`. A second flag on the same token can flip a project switch for that request only, which verifies both states of a gate in one anonymous pass. Then delete the file and **prove the bypass is gone**: the token URL must return the holding page again.
 **Two more keys, and a bare preview.** `maintenanceRenderPopups` (checkbox, absent = off) and `maintenanceExcludedPosts` sit beside the header and footer keys. Setting the template's own `_bricks_page_settings` to `{"headerDisabled":true,"footerDisabled":true}` (presence = on) keeps its builder preview bare as well as the live page.
 **First seen:** MBC, 2026-08-07 · **Extended:** VMG, 2026-10-18 — the webhook/cron exemption, read from source while building a maintenance template for update passes on a live-billing site. MBC: built during a core/WooCommerce major update window; the wiring was found by reading `bricks/includes/maintenance.php` and `admin/admin-screen-settings.php` rather than from any documentation. · **Extended:** WCDP, 2026-09-30 — go-live maintenance page pre-staged with the mode off. · **Corrected:** THM, 2026-08-29 / THT, 2026-09-14, reconciled at their harvest 2026-10-05. THM read `comingSoon` from the admin `<select>` while gating a site before its paywall existed, and THT saw two sibling sites answer 503 (`maintenance`) and 200 (`comingSoon`) in one deploy check. This entry had said `coming_soon`. · **Extended:** MMHN, 2026-10-08 — a branded maintenance template, builder-verified on Bricks 2.4.2. · **Clemente, 2026-09-08** — a staging holding page built but never switched on (asked for "maintenance mode," correctly set to `comingSoon`); then a 404 template built that morning returned 200 and the holding page anonymously, verified through the `should_apply` token bypass.
+**Extended (SLVPR, 2026-10-08, Bricks 2.4.2):** Only `login_page` is exempt. Custom lost-password and reset-password pages serve the maintenance screen, so a locked-out user can't recover access while the mode is on. Add them to `maintenanceExcludedPosts` (an array of **string** IDs), resolved from Bricks' own `lost_password_page` / `reset_password_page` settings rather than hard-coded. Verified with `curl` logged out: 503 on `/lost-password/` and 200 on `/login/` before, 200 on both after.
 
 
 ### `_cssId` on an element inside a query loop duplicates per iteration — any `aria-labelledby` pointing at it collapses to the first item
@@ -1902,6 +1954,7 @@ Learn More <span class="hidden-accessible">about {post_title}</span> <span aria-
 `[stack:acss]` `.hidden-accessible` is **ACSS's** visually-hidden utility and ships in `automatic.css` on the front end. (Bricks' own equivalent is `.screen-reader-text`, from `frontend.min.css`.) Do not reach for dynamic data inside `_attributes` without reading the entry on that subject first — a loop-aware *custom* tag does resolve per item there, but whether a *native* tag does is not established.
 **Rule:** `aria-labelledby`, `aria-describedby` and `label[for]` can never point between two elements that are both inside the same loop body. Reserve `_cssId` for the static wrapper one level up — which is also what the `_cssId`-as-filter-hook entry above recommends, for a different reason. `01`'s ARIA requirements carry the matching caveat.
 **First seen:** JBM, 2026-09-03 — a homepage services grid emitting six identical heading ids, with all six card links announcing the first service's name. Found during a footer accessibility review; it had shipped unnoticed because it is invisible to visual inspection.
+**Extended (SLVPR, 2026-10-11, Bricks 2.4.2):** a *dynamic* `_cssId` (`{post_slug}`) does make the id unique per row, but while `Query::is_looping()` Bricks also adds it to the element's **classes** (`includes/elements/base.php`, "Custom element ID, transform it into a class"), so every row gains a stray class named after its slug. For a per-row id (in-page jump targets), set it through `_attributes` instead: `[ 'name' => 'id', 'value' => '{post_slug}' ]`. With no `_cssId` and no element-level CSS, Bricks prints no id of its own on a looped element, so the attribute is the only one.
 
 
 ### A Bricks CPT template that renders `post_content` = per-page content with zero template risk
@@ -2008,6 +2061,7 @@ The `brxe-<id>` and the global classes land on the **figure**. The inner `<img>`
 ⚠️ **Don't set `contextualSpacingFallback`.** It silently disables the heading spacing; see the next entry.
 Removing margins without the contextual values collapses multi-paragraph rich text, where there's no gap to take over. Set both together. BEM classes (0,1,0) still override both rules.
 **First seen:** pkjsupport, 2026-10-04 (Bricks 2.4.2) — a defaults-only test section. Gaps measured 30 / 49 / 49px before the fix and 30 / 30 / 30px after.
+**Extended (SLVPR, 2026-11-12) — the reverse move.** Collapsing separate `text-basic` elements (spaced by a flex `row-gap`, e.g. 20px) into one rich text element fed by a WYSIWYG field drops the gap: there is one child now, and the paragraphs inside `.brxe-text` take the em-based flow spacing, so the gaps scale with each paragraph's font size (17px between body paragraphs, 26.5px above a larger 'standout' paragraph). To match the sibling layout for one block, on the rich text's class with a doubled class to win over the contextual rule: `.x__copy.x__copy > * { margin-block: 0; } .x__copy.x__copy > * + * { margin-top: var(--space-s); }`. Measure paragraph tops before and after; they should match to the pixel.
 
 ### Bricks contextual spacing: setting "Fallback spacing" silently overrides the Heading spacing
 **Symptom / When:** Theme Style contextual spacing has Heading = `var(--space-l)` and Fallback = `var(--space-s)`. Inside rich text, paragraphs space correctly but headings get the *fallback* value. The heading rule is in the CSS and simply loses.
@@ -2056,6 +2110,7 @@ Removing margins without the contextual values collapses multi-paragraph rich te
 
 Prove the harness with a known difference first, and check the class option's hash is unchanged afterward. For an element the builder added, keep the builder's element ID in the script (a literal-ID key), or the dry run reports it as different forever.
 **First seen:** pkjsupport, 2026-10-07 — four builder edits (a capitalized title class, intro copy, a 3-column grid, a footer statement) would have been reverted by the next script run. Caught by the first dry run, which then became a standing step (`site-build/drift-check.php` in that project). Later the same day it caught a footer link and a line break added in the builder.
+**Later scripts count as edits too (SLVPR, 2026-10-09):** the same revert happens between scripts. An older pass that **sets** `_cssGlobalClasses` to a full list or **replaces** a class's `_cssCustom` silently undoes every later pass that prepended a class or moved a property to a typed key (re-running a conventions script stripped the animation classes and moved `text-decoration` back into `_cssCustom`, while reporting "tree written"). Write later passes to merge (prepend if missing, `array_merge` typed keys), put a header warning on any replacing script naming the scripts to run after it in order, and after any re-run diff the tree and classes against the last verified readback.
 
 ### Front-end-only CSS: the builder canvas strips `bricks-is-frontend`, and Bricks' component preview keeps it — scope page-shell rules to both facts
 **Symptom / When:** A page-shell rule (sticky footer, body flex, full-height layout) in a framework or plugin stylesheet that also loads in the builder canvas reshapes the canvas, or Bricks' component preview.
@@ -2093,6 +2148,111 @@ Keep `$items[0]` (Bricks' Home item) so the element's home label and icon settin
 **Why:** The action sets its error with `esc_html__( '…', 'bricks' )`, which escapes **after** translation, so any markup the filter returns gets entity-encoded. The error path has no filter either: `bricks/form/response` runs only in `finish()` on success, and errors leave through `maybe_stop_processing()` → `wp_send_json_error()`. `bricks/form/validate` runs before any action, a single validation error goes out unescaped, and `bricks.min.js` writes `data.message` with `innerHTML`.
 **Fix:** In `bricks/form/validate`, gate on `in_array( '<action>', $form->get_settings()['actions'] )`, re-run the action's own check (here `check_password_reset_key( $fields['form-field-key'], $fields['form-field-login'] )`), and append your HTML message to `$errors`. Bricks stops before the action runs. `esc_url()` anything dynamic. Give message links a color (`.brxe-form .message a { color: inherit }`) or they go site-link blue on the danger fill. Verify by POSTing the form over admin-ajax (shape in `02`, Bricks native Form) and reading the JSON.
 **First seen:** WCDP, 2026-10-13 (a 13-day-old new-account email link; reset keys expire after 24h).
+
+### Empty element balloons to 90×90 in the builder canvas — `min-width`/`min-height` placeholder
+**Symptom / When:** A deliberately empty element (a decorative `<span>` drawn with `clip-path` or a background) renders at its typed size on the front end but at 90×90 px in the builder canvas.
+**Why:** The builder gives empty elements `min-width: 90px; min-height: 90px` so they stay selectable. `min-*` beats `width`/`height`, so a typed `_height` doesn't help. Builder only; the front end is unaffected.
+**Fix:** Set typed `_widthMin: '0'` and `_heightMin: '0'` on the element's class. Unlayered class CSS beats the `@layer bricks` placeholder rule, and the canvas then matches the front end.
+**Stack:** Bricks 2.4.1
+**First seen:** SLVPR, 2026-09-27 — the `Eyebrow` component's slash span (`eyebrow__slash`, 0.686em tall) showed as a 90px red bar in the canvas.
+
+### Horizontal scrollbar after scrolling back up — Bricks mega menu left stale by a shrinking sticky header
+**Symptom / When:** Desktop, short page: scroll down far enough for the sticky header to engage, scroll back up, and a horizontal scrollbar appears. Nothing visible sticks out. A static overflow sweep at rest finds nothing, because it only happens after the sticky round trip.
+**Why:** A Bricks Dropdown with `megaMenu` gets an inline `left: -<item offset>px` and `min-width: <selector width>px`, set by `bricksSubmenuPositionFn` from the toggle's `getBoundingClientRect()`. Bricks re-runs it only on a window resize or a body-width change (ResizeObserver). A sticky header that shrinks the logo moves the toggle (here ~30px). On a page short enough for the sticky offset to change the body width, the recalculation fires *while condensed*; nothing fires on the way back, so the closed panel keeps the condensed offset. Closed means `visibility: hidden`, but it is absolutely positioned and still counts toward scroll width, so it sits 30px past the right edge.
+**Fix:** Two parts. (1) Re-run Bricks' own positioning when the sticky state flips: a `MutationObserver` on `#brx-header`'s `class`, calling the global `bricksSubmenuPosition(300)` after the logo transition. Key it on the class, not `transitionend`, which never fires under reduced motion. Bricks' script must load before yours. (2) `overflow-x: clip` on the header bar class, to cover the ~300ms before the recalculation. Use `clip`, not `hidden`: `hidden` turns `overflow-y` into `auto` and swallows the dropdown. It has to be `_cssCustom`, because the typed `_overflow` sets both axes. Diagnose with the panel's inline `left` against the toggle's actual offset; they differ by exactly the logo-width delta.
+**Stack:** Bricks 2.4.2, BricksExtras 1.7.4 (Header Row sticky)
+**First seen:** SLVPR, 2026-10-08 — home page (149px of scroll), panel `left: -622.75px` with the Services item at 653px. Fixed with a small observer script plus `overflow-x: clip` on the header bar class. See also "Bricks mega menu: there's no BricksExtras mega element…" (BricksExtras).
+
+### Typed `_alignSelf: stretch` emits `!important` and `width: 100%`
+**Symptom / When:** You move `align-self: stretch` from `_cssCustom` to the typed `_alignSelf` control and the emitted rule reads `align-self: stretch !important; width: 100%`. Neither was asked for.
+**Why:** Bricks special-cases the stretch value of its align-items-type controls (`includes/elements/base.php`). The `!important` means a later class can't override the alignment without its own `!important`. The `width` is harmless in a flex column, where stretch already fills the width, but in a row it changes the box.
+**Fix:** Fine for a full-width child of a flex column, which is the usual case. Anywhere else, or where the alignment has to stay overridable, keep `align-self: stretch` in `_cssCustom` and comment why. Measure the computed width before and after the move.
+**Stack:** Bricks 2.4.2
+**First seen:** SLVPR, 2026-10-09 — an includes list in a service template's hero. The computed-style diff at four widths was clean, because the element already filled its column.
+
+### Bricks' frontend layer centers every `figcaption`
+**Symptom / When:** A caption reads centered on phones and looks left-aligned at desktop, where it nearly fills the line.
+**Why:** `frontend-light-layer.min.css` has `@layer bricks { figcaption { text-align: center } }`. Any `figcaption` (a text-basic with `customTag: figcaption`, or one in post content) inherits it.
+**Fix:** Typed `_typography.text-align: left` on the caption class; `text-align: left` on `figcaption` inside a post-content block's `_cssCustom`.
+See also `02` → "Image with dynamic src" (`_typography` on the image element targets its `figcaption`).
+**Stack:** Bricks 2.4.2
+**First seen:** SLVPR, 2026-10-09 — the featured-image caption on the post single title band, seen at 400px.
+
+### Bricks query filters on 2.4.2: six things the markup and events don't tell you
+**Symptom / When:** Building a blog archive's chips, search, status line and pagination by CLI.
+**Why / Fix, one per item:**
+1. **A filter written by CLI renders nothing on its first request.** The element registers in `wp_bricks_filters_element` and indexes on the first page load; while the job runs `is_indexing()` returns the builder-only placeholder, which prints nothing on the front end. Load the page once, then check (`wp_bricks_filters_index` rows for the filter id) before debugging the element. See also "Bricks Query Filter elements need a manual reindex AND a cron tick after programmatic creation".
+2. **`filter-radio` hides its own legend** (`.brx-filter-legend` is absolutely positioned and narrow). The markup is a real `fieldset`/`legend` with radio inputs, so the group semantics are right; to show the legend, `position: static; inline-size: auto`.
+3. **`filter-search`'s `icon` is the Clear button** (`svg role="button" aria-label="Clear"`, shown when the field has a value), not a search glyph. Give it a close icon; draw a decorative magnifier separately (here a CSS mask in currentColor on the element).
+4. **`filter-active-filters` renders removable chips only while something is active**, and `query-results-summary` always renders. A status line that should exist only while filtered needs JS: Bricks fires `bricks/ajax/query_result/displayed` after every filter refresh and updates the URL first, so read `location.search` there. **Filter-driven AJAX pagination fires `query_result/displayed`, not `bricks/ajax/pagination/completed`**: detect a page change by comparing the page number before and after.
+5. **Bricks Pagination puts `.page-numbers` on the `<ul>` as well as the links.** Scope styles to `:is(a, span).page-numbers`, or the whole list gets the button box.
+6. **`no_results_template` renders inside the loop element's own tag** (`li.bricks-posts-nothing-found` inside the grid), so a grid needs `> .bricks-posts-nothing-found { grid-column: 1 / -1 }`. The template must be a **section** template. And an **empty `text-basic` isn't rendered at all**, so a live region that starts empty has to be a `div` (`customTag: span`).
+**Stack:** Bricks 2.4.2
+**First seen:** SLVPR, 2026-10-09 — the blog (Thinking) archive.
+
+### A filter that should put a readable slug in the URL needs a taxonomy, not the ACF field
+**Symptom / When:** You want `?topic=media-relations` and an explicit chip order, filtering on an ACF post-object field.
+**Why:** Bricks' ACF integration (`integrations/query-filters/field-acf.php`) does index a post-object field and labels options with the post titles, but the **value is the post ID** (`?topic=77`), and order follows the index. IDs also differ between installs.
+**Fix:** A private taxonomy (no UI, REST, rewrite or query var) mirrored from the field on `acf/save_post` (priority 20), one term per related post with term meta for order; filter with `filterTaxonomyOrderBy: meta_value_num` + `filterTaxonomyOrderMetaKey`. Bricks re-indexes on `set_object_terms`. Editors keep editing only the field. See also "Bricks taxonomy filter ordered by a meta key silently DROPS every term lacking that meta" (applies to the term-meta order used here).
+**First seen:** SLVPR, 2026-10-09 — Thinking archive; Mike chose the taxonomy route for slug URLs. SLVPR later (2026-10-17) replaced the mirrored private taxonomy with native categories carrying an ACF term field; the mechanism (ACF post-object filter value = post ID, order follows the index) stands.
+
+### Bricks template build scripts must merge `_bricks_template_settings`, not replace it
+**Symptom / When:** The builder preview post (Template settings → Populate content) set on a template disappears; the builder canvas shows the template's own title and empty dynamic data.
+**Why:** The builder keeps the preview post and the conditions in the same meta, `_bricks_template_settings`. A build script that writes `[ 'templateConditions' => … ]` wholesale wipes everything else on every re-run.
+**Fix:** `update_post_meta( $tid, '_bricks_template_settings', array_merge( (array) get_post_meta( $tid, '_bricks_template_settings', true ), [ 'templateConditions' => … ] ) );`
+**First seen:** SLVPR, 2026-10-10 — preview posts Mike set on #129 and #82 on 2026-10-09 were gone the next day; both build scripts wrote conditions only.
+
+### Bricks Image Gallery masonry: items touch vertically — ACSS's `li` margin reset beats the layered gutter `[stack:acss]`
+**Symptom / When:** A native Image Gallery set to `layout: masonry` spaces its columns correctly but stacks items with no vertical gap; a caption under one image runs into the next.
+**Why:** Bricks gives each item its vertical gutter as `margin-bottom: var(--gutter)` on `.bricks-layout-wrapper[data-layout=masonry] > li`, inside `@layer bricks`. ACSS's base reset `body :where(p, h1…, li, …) { margin-block: 0 }` is **unlayered**, and unlayered CSS beats any layer whatever the specificity. The width rule from the same Bricks block still applies, so only the vertical gap is lost. Isotope then lays items out on their margin-less heights.
+**Fix:** On the gallery's class, `_cssCustom`: `.my-gallery > .bricks-layout-item { margin-bottom: var(--gutter); }`. Put the gallery's own `columns` / `gutter` controls on that class too (they emit `--columns` / `--gutter` on it), not on the element. Find a rule like this with a matched-rules sweep in the console (`styleSheets` → `cssRules`, recurse into `@layer`, `el.matches(selectorText)`). Same unlayered-beats-`@layer` mechanic as "Bricks button with an ACSS `btn--` class ignores an equal-specificity author rule…".
+**First seen:** SLVPR, 2026-10-11 — case study coverage clips, Bricks 2.4.2 + ACSS 3.3.6.
+
+### Bricks term query loop silently caps at the posts-per-page setting
+**Symptom / When:** A term loop shows the first N terms and drops the rest with no sign of paging: a case study with 10 outlets showed 9.
+**Why:** `includes/query.php` (Bricks 2.4.2) sets a term query's `number` to `get_option( 'posts_per_page' )` when it's unset or not numeric, and `get_term_pagination_query_var()` does the same for an empty value, so `0` ("all" in `get_terms()`) also becomes the site setting. For example 9, on a site that set Reading → posts per page for its blog archive.
+**Fix:** Set the loop's `number` explicitly, or in `bricks/terms/query_vars` (it runs after both defaults) set `$vars['number'] = 0; $vars['offset'] = 0;` keyed on a marker class. Count rendered items against `wp_get_object_terms()` on a post with more terms than the setting.
+**First seen:** SLVPR, 2026-10-11 — the case study outlet strip, Libman's tenth outlet (Apartment Therapy).
+Shape of the term loop (current post's terms, entry order): `02` → "Query Loop — Terms".
+
+### Bricks merges a term archive's query into every posts loop on the page — the header mega menu went empty
+**Symptom / When:** On a category archive, the header's Services mega menu, the mobile menu and the footer's service list rendered empty. The same template worked on every other page, CPT archives included. The loop's `data-query-vars` in the HTML showed the culprit: `{"category_name":"media-relations","post_type":["service"],…}`.
+**Why:** On `is_archive() || is_author() || is_search() || is_home()`, `Query` runs `wp_parse_args( $query_vars, $wp_query->query )` on **every** posts loop that doesn't opt out (`includes/query.php`, "Merge wp_query vars and posts element query vars", Bricks 2.4.2), header and footer templates included. A CPT archive merges `post_type`, which a loop that sets its own post type overrides, so `/services/` and `/case-studies/` hid the problem. A term archive merges `category_name` / `tag` / `taxonomy`+`term`, which nothing overrides, and a loop over a post type outside that taxonomy returns 0. It surfaced the day the site got its first category archives.
+**Fix:** Either tick the query's **Disable query merge** (`disable_query_merge`) on every loop that isn't the archive's own, or, sitewide, let only the archive loop merge (the hook is in the same block):
+```php
+add_filter( 'bricks/posts/merge_query', function ( $merge, $element_id ) {
+	return ( is_category() || is_tag() ) && '<archive-loop-id>' !== $element_id ? false : $merge;   // the archive's own post loop
+}, 10, 2 );
+```
+The filter is the safer default: a loop added later (a Recent Thinking band, a footer list) is covered without anyone remembering the checkbox. Check every loop in the header and footer after adding a term archive. A different merge from "Bricks `is_archive_main_query` merge clobbers a plugin's `pre_get_posts` ordering at priority 10": there a loop is merged into the main query, here the main query into every loop.
+**First seen:** SLVPR, 2026-10-17. Thinking moved to categories (`/thinking/topic/{slug}/`); Mike found the mega menu wiped on the category pages.
+
+### Bricks 2.5's breaking changes are all checkable from the data before anyone opens a page
+**Symptom / When:** Updating a site from Bricks 2.4.x to 2.5. The release lists seven breaking changes, and most only bite if the site uses a particular setting or element. Reading pages for them is slow and misses the ones that hide in a class nobody looked at.
+**Why / Fix:** Scan the stored data instead: every `bricks_global_classes` entry and every `_bricks_page_{content,header,footer}_2` tree (one `wp eval-file`). Look for (1) settings keys `_cssCustom` plus a suffix (custom CSS saved under a state or child selector; 2.5 applies it in every state), (2) `_gradient*` on layout elements (overlay moved to `z-index: -1`), (3) class names containing `.` (targeting corrected), (4) `disableBricksCascadeLayer` in `bricks_global_settings` with `cssLoading: file` (element default CSS then beats same-specificity global classes; re-enable the layer), (5) `search` elements (button and close-icon sizes changed), (6) `form` elements with checkbox/radio groups (now `fieldset` + `legend`; custom CSS on the old `div`s breaks) or Selects posted with several values (now rejected). Whatever comes back empty can be crossed off. Then load a few CLI-written trees in a headless builder and diff its memory against the DB (`02`, "Verifying a CLI-written tree"). On 2.5 the builder did **not** rewrite `_alignItemsGrid` / `_columnGap` / `_rowGap`, despite "unify alignment and gap controls for flex and grid".
+**First seen:** SLVPR, 2026-12-10, Bricks 2.4.5 → 2.5: every check empty, 267 elements on three trees identical after load. One install, so the "no migration on load" result is evidence, not a rule; recheck on a site with flex/grid alignment the builder itself saved.
+
+### Bricks Image Gallery and BricksExtras lightboxes only show the attachment Caption — scope a caption filter to one element; empty alt leaves the link nameless
+**Symptom / When:** A gallery needs a title and a caption in the lightbox, with the caption taken from the alt text. Bricks' native Image Gallery has `lightboxCaption` (PhotoSwipe dynamic caption) and BricksExtras Dynamic Lightbox has captions in gallery mode, but both read only `wp_get_attachment_caption()`; neither has a title or an alt source. BricksExtras has no grid gallery element (Pro Slider Gallery is a slider), and its link mode copies a `.bricks-image-caption` element's HTML.
+**Why:** `image-gallery.php` sets `data-lightbox-caption` from `wp_get_attachment_caption( $image_id )`; frontend.js passes that attribute to PhotoSwipe's dynamic caption as HTML. BricksExtras builds its GLightbox items the same way.
+**Fix:** Keep the native gallery and switch a caption filter on only while one marked element renders:
+```php
+add_filter( 'bricks/element/settings', function ( $s, $el ) {
+	if ( 'image-gallery' === $el->name && preg_match( '/(?:^|\s)my-gallery-marker(?:\s|$)/', $s['_cssClasses'] ?? '' ) ) {
+		add_filter( 'wp_get_attachment_caption', 'my_title_and_alt', 10, 2 );          // returns <span>Title</span><span>alt</span>, esc_html'd
+		add_filter( 'wp_get_attachment_image_attributes', 'my_alt_or_title', 10, 2 );  // empty alt → the title
+	}
+	return $s;
+}, 10, 2 );
+add_filter( 'bricks/frontend/render_element', function ( $html ) {
+	remove_filter( 'wp_get_attachment_caption', 'my_title_and_alt', 10 );
+	remove_filter( 'wp_get_attachment_image_attributes', 'my_alt_or_title', 10 );
+	return $html;
+} );
+```
+The marker goes in the element's `_cssClasses` (plain text), not a global class. Style the spans in the child theme (`.pswp__dynamic-caption …`; the lightbox renders outside the tree). The alt fallback matters: the thumbnail is a link's only content, so an empty alt leaves the link with no accessible name; Bricks builds each thumbnail with `wp_get_attachment_image()`, so the attributes filter reaches it. Check another gallery on the site keeps its own captions. The element's settings shape is in `02` (Bricks native Image Gallery).
+**Stack:** Bricks 2.4.5 / BricksExtras 1.7.4
+**First seen:** SLVPR, 2026-11-12 — an About page behind-the-scenes gallery (a scoped caption filter in the core plugin); the case study clippings gallery on the same site kept its own captions ("CNN", "TODAY").
 
 
 ## BricksExtras
@@ -2278,6 +2438,25 @@ The root becomes the clip window (container ± 1rem, plus vertical room for the 
 Screenshot the **block element** (`locator.screenshot()`), or `scrollIntoViewIfNeeded()` + wait ~2s before shooting the section — never `page.screenshot({clip})` straight after load. Playwright installs clean on a RunCloud box with no root: `npm i playwright && npx playwright install chromium`.
 **First seen:** Highland, 2026-07-22 — promoting three Services sections to media tier. The kitchen section's first screenshot showed a finished kitchen on both sides of the handle; the pairing was in fact correct (before=154, after=168) and a block-level screenshot proved it immediately. Nearly "fixed" a bug that did not exist.
 
+### BricksExtras sticky header never activates unless a breakpoint is chosen — and cannot cover phones under 480px
+**Symptom / When:** Header Extras → Sticky header → Enable, scroll distance set, header renders `class="x-header_sticky"` — and nothing ever happens on scroll. No `x-header_sticky-active`, no body offset, no console error.
+**Why:** `BricksExtrasHeaderExtras.php` renders `data-x-break` as `intval(xStickyHeaderAbove) + 1`, or the literal string `'none'` when unset. `header.min.js` attaches its scroll listener only when `window.innerWidth >= data-x-break` — and `n >= "none"` is always false. The builder's "Breakpoint: None" reads like "no restriction" and is actually "never". The only choices are 478 / 767 / 991 / 1279 (Bricks breakpoints), so the lowest possible coverage is **> 479px**.
+**Fix:** Always set `xStickyHeaderAbove` (Mobile portrait = `'478'` for the widest coverage). Below 480px the header scrolls away with the page unless you go outside the builder's options.
+**Stack:** Bricks 2.4.1 / BE 1.7.4
+**First seen:** SLVPR, 2026-09-26 — header discovery on a scratch template.
+
+### BricksExtras Social Share: custom email body isn't URL-encoded, and the label span carries the button look
+**Symptom / When:** (1) The share row shows gray padded boxes however you style `.x-social-share_link`. (2) An Email item with `emailBody: '{post_url}'` produces `body=https://…` unencoded.
+**Why:** (1) `socialshare.css` puts `padding: 1em 1.5em; background: rgba(0,0,0,.15)` on `.x-social-share_label`, the span inside the link. (2) The item's `emailSubject` / `emailBody` are only `esc_attr()`'d; the defaults (no setting) are the URL-encoded title and permalink.
+**Fix:** Style the label span too (`padding: 0; background: none`). Leave `emailSubject` / `emailBody` unset for the standard share. Copy URL renders a real `<button>` with a fixed `aria-label`, so the "copied" label swap isn't announced: mirror it into a `role="status"` span by watching the label text (not the click, so a failed clipboard write stays silent). `openPopup: 'false'` (new tab) puts `target="_blank"` on every link, Email included.
+**First seen:** SLVPR, 2026-10-09 — the post single's share row, BricksExtras 1.7.4.
+
+### BricksExtras Pro Slider (Splide) in loop mode with one slide: four clones, still draggable
+**Symptom / When:** A query-loop carousel set to `type: loop` renders correctly with one item, but Splide builds four `splide__slide--clone` copies around it and the track stays draggable, so a drag slides the same card back in. Arrows hidden by a condition don't help; the loop and drag are Splide's.
+**Why:** Splide's loop type always clones to fill the loop, whatever the slide count. `type` and `drag` are plain BE selects, so a dynamic tag can't switch them per page.
+**Fix:** Switch them at render with `bricks/element/settings`, keyed on a marker in the slider's `_cssClasses` (e.g. `my-slider-marker`): when the loop will return fewer than two items, set `$settings['type'] = 'slide'` and `$settings['drag'] = 'false'` (the string; see `02` on BE select values and the BricksExtras control-type entry). Gate the arrows with a `'1'`/`''` count tag. Verified: one slide, no clones, no `splide--draggable`.
+**First seen:** SLVPR, 2026-10-11 — the Testimonials carousel with only the Forté testimonial entered.
+
 
 ## Frontend Toolkit (animations)
 
@@ -2336,6 +2515,18 @@ document.querySelectorAll('section, .brxe-section').forEach(el => {
 Animate `BELOW` only; treat `STRADDLES` as above the fold. Then verify end to end, not by class presence: scroll the page headless and assert no `[class*="anim-fade"]` element is left under `opacity: 0.99`. Stagger **containers** never receive `anim-visible` (only their children), so that count legitimately sits below the element count.
 **First seen:** Clemente, 2026-08-23 — the plan was to stagger card grids on four archive templates. Measurement overturned it: one archive was a 1082px document, another had every element above 800px, a third's first card row started at 432px. Of eleven candidate surfaces, three correctly received nothing.
 
+### Motion: pre-hiding the LCP element for a JS intro costs the whole script load in LCP (+2.2s on Lighthouse mobile)
+**Symptom / When:** A GSAP hero intro that starts the portrait clipped (a `clip-path` wipe, pre-hidden in CSS before JS runs) took homepage LCP from 2,558 to 4,798 ms (median of 5, Lighthouse 12 mobile). The LCP element was the portrait both times.
+**Why:** An image hidden at first paint can't count as painted until it shows, so LCP waits for GSAP (73 KB) and the motion file to download, parse and start the wipe on a throttled phone. Shortening or starting the wipe earlier recovers almost none of it: the wait is the scripts, not the tween. This is the animation toolkit's rule (`assets/animations/README.md`: never animate above the fold, it delays LCP) confirmed with numbers.
+**Fix:** Never pre-hide the LCP element. Text above the fold (the headline lines, the lede) can wait for JS; the LCP image paints with the page. The switch for anything that changes what's hidden at first paint has to live where it is known before JS runs (the inline `<head>` script the child theme prints). A flag in the deferred JS config is too late, because the start state is already applied. With the portrait visible: 2,026 ms (median of 5), no CLS.
+**First seen:** SLVPR, 2026-10-24 — a GSAP hero intro, tried as a measured exception to the above-the-fold rule. Rebuilt in CSS the same day without the wipe; the portrait (still the LCP element) is never hidden.
+
+### Motion: SplitText on a whole Splide slider at load, plus a per-word start state, blocked the main thread for 1.6s at 4x CPU
+**Symptom / When:** Lighthouse TBT on the homepage went from 224 to ~1,700 ms after a testimonial word reveal was added, with one ~1.45s long task at `DOMContentLoaded`. A per-module timer under 4x CPU put 1,642 ms on the testimonials module.
+**Why:** A looping Splide slider carries clones (BricksExtras Pro Slider here: 6 real slides + 4 clones, ~760 words). Splitting every slide cost ~370 ms for the six real ones; `gsap.set()` of a start state on each of the 464 word spans cost ~680 ms more (a transform per element). Reading layout (`getBoundingClientRect`, ScrollTrigger creation) right after writes in other modules added forced layouts.
+**Fix:** Split only what is about to be seen: the first quote in `requestIdleCallback` after load, any other as Splide's `move` event starts the transition (`inst.Components.Slides.get()` filtered by `slideIndex` covers the clones). Put the waiting state in one modifier class on the slide (CSS), not inline per word; GSAP writes per word only while the reveal runs. Move below-the-fold setup that measures layout (counters, scrubbed bands) to idle time, read-all-then-write-all. Build a below-the-fold marquee when it comes within a screen of the viewport. Result: init 2,273 → ~300 ms at 4x CPU; TBT median 401 ms. BricksExtras keeps each mounted Splide at `window.xSlider.Instances[<data-x-id>]`, so its `move`/`moved` events are reachable.
+**First seen:** SLVPR, 2026-10-24 — a GSAP motion layer (testimonial word reveal, counters, scrubbed bands, marquee). **GSAP was removed the same day** (Mike: nothing on this site needed it); the lesson stands for any per-word reveal.
+
 ## ACSS
 
 ### ACSS settings — write via `Database_Settings::save_settings()`, never direct option writes `[stack:acss]`
@@ -2381,6 +2572,7 @@ wp eval '$s=get_option("automatic_css_settings"); foreach($s as $k=>$v) if(preg_
 ```
 Worth auditing at ACSS configuration time on every project — the symptom is silent.
 **First seen:** TAB, 2026-04-25 — a brand color didn't compile because the blueprint had `option-secondary-clr: 'off'`.
+**Extended (SLVPR, 2026-09-15):** The audit also lists `option-shade-clr` (shipped `off`): ACSS 3.3.6 registers and compiles a `shade` family (`color-shade`, `shade-{mod}-{h,s,l}`) that the dashboard does not expose. It is hidden, not absent; a hued neutral ramp still belongs in Base.
 
 ### A column "stack" class (`_direction:column` + `_rowGap`) is byte-equivalent to the ACSS `.gap--N` utility
 **Symptom / When:** Several near-identical wrapper classes only set flex-column + a row-gap, and you want to consolidate.
@@ -2437,6 +2629,7 @@ Before fighting any `automatic-bricks.css` rule with a selector, check whether i
 Spacing piggybacks the same mechanic: a brand `--space-*` defined in a token file loading after `automatic.css` overrides ACSS's for the shared steps — no settings edit needed. Don't use `.bg--dark` for brand sections (its bg is `--neutral-dark`); use the raw surface tokens.
 **Links are the sharpest case.** `automatic-bricks.css` styles every non-button link with `body a:where(:not([class*="btn--"])) { color: var(--link-color, var(--primary)); font-weight: var(--link-weight, inherit); text-decoration: var(--link-decoration, …) }`, which is **(0,0,2)**. A site-wide link rule written deliberately low so global classes can override it, `:where(#wrapper) a` or `a:where(.class)`, sits at (0,0,1) and loses silently while the file, the delivered CSS and the selector match all check out. Set the tokens it consumes on the container (`--link-color`, `--link-color-hover`, `--link-decoration`, `--link-decoration-hover`, `--link-weight`); they inherit. Write declarations only for what ACSS doesn't tokenize. Its `text-decoration` shorthand resets `text-decoration-color` to `currentcolor`, so those longhands need to clear (0,0,2): `body main .prose a` is (0,0,3), one step above ACSS and still below any global class. A computed `text-decoration-color` that *looks* right can be `currentcolor` inheriting ACSS's link color. Verify with computed style, never the source.
 **First seen:** KSCBS, 2026-05-10 — a button padding override with a selector identical to ACSS's had no effect. · **Extended:** VMG, 2026-06-05 — dark-first portal on ACSS 3.3.6; the `:root` bridge carried the whole contextual layer. · **Clemente, 2026-08-23** — a new default text link written at (0,0,1) rendered in ACSS's color with no underline; a CSSOM rule walk named the ACSS rule in one pass.
+**Extended (SLVPR, 2026-09-15):** Don't route a scoped link color through an alias. With ACSS `link-color` set to `var(--slv-link)`, ACSS emits `:root { --link-color: var(--slv-link) }`; a `var()` is substituted where the property is declared, so `--link-color` is fixed to the root value once, and re-declaring `--slv-link` on `.bg--surface` / `.bg--base-dark` changes nothing (the alias reads right in `getComputedStyle`, every link stays root red). Leave `link-color` on `var(--primary)` and set `--link-color` / `--link-color-hover` on the context classes. Same for any ACSS setting stored as a `var()` alias (`body-color`, `focus-color`, `btn-*-text`). Verify with `getComputedStyle(link).color` in each context.
 
 ### A `wp_enqueue_style` dependency on a handle that isn't registered silently drops YOUR stylesheet — and ACSS's Bricks handle is `automaticcss-bricks`, not `…-css` `[stack:acss]`
 **Symptom / When:** You enqueue a child-theme or plugin stylesheet with ACSS's Bricks layer as a dependency, so it prints after it and wins on source order. The handle is registered and queued (`in_array( 'my-handle', $wp_styles->queue )` is true), but its `<link>` never appears in `<head>`. No notice, no console error.
@@ -2480,6 +2673,7 @@ Register it, don't smuggle it. For a filled + outline pair, use one base variant
 **Where a variant genuinely doesn't exist, a project class can supply it** by setting the `--btn-*` custom properties (`--btn-background`, `--btn-text-color`, `--btn-border-color` and their `-hover` twins, plus `--focus-color`). The base rule `[class*="btn--"]:where(:not(.btn--none, .wp-block-button))` consumes them, so **the class name must contain `btn--`** for padding, border width, radius and transition to apply at all. Custom properties have no typed control, so this is a legitimate `_cssCustom` case (and mind the BEM-substring entry below).
 **Related:** "Bricks button utility classes (`btn--outline`, `btn--primary`) are Bricks-injected, not user-defined" — the consuming CSS exists only on a real Bricks Button element.
 **First seen:** WCDP, 2026-08-10 — the Donate CTA needed `--action` (the only red in the palette that clears AA under white text) and the dropdown had no way to offer it; fixed with the priority-20 filter. WCDP, 2026-08-18 — an approved wireframe specified a white hero button and a ghost secondary; `.btn--white` was in the picker but `option-white-btn` was off and it emitted nothing. Rebuilt as `btn--secondary-light` (12.39:1 on navy) and `btn--secondary-light` + `btn--outline` (9.34:1), with no new button CSS. ACSS 3.3.6. · **Extended:** THT, 2026-09-01 — a "large" banner CTA built to a mockup's `.btn--lg` would have rendered at base size. The grep found no front-end rule, so the CTA was sized with typed padding/font-size instead. · **Clemente, 2026-08-03** — `btn--base` sat in the picker on a primary/secondary-only palette and would have shipped an invisible button; a project `btn--paper` class supplied it. The same day a `\.bg--base-light\s*\{` grep wrongly declared a working utility missing.
+**Extended (SLVPR, 2026-09-27, ACSS 3.3.6):** Size and weight go through the variables too. The shared rule sets `font-size: var(--btn-font-size, var(--text-m))` above single-class specificity, so a typed `_typography` font-size on your own class loses; set `--btn-font-size` / `--btn-font-weight` on the class instead.
 
 ### ACSS `[class*="btn--"]` matches ANY class containing the substring — a BEM modifier like `header__btn--panel` picks up button skin `[stack:acss]`
 **Symptom / When:** An ordinary element styled by its own global class (here a `text-link`) loses its background and renders as a transparent box with a 2px `currentColor` border as soon as it also carries a class whose *name* contains `btn--`. Its global-class CSS is emitted and correct, but something later overrides it.
@@ -2654,6 +2848,48 @@ Check it in the builder: `ADMINBRXC.globalSettings.classFeatures` should not con
 **Fix:** Before the swap, extract these from the site's own compiled ACSS (a `python -I` regex over `automatic*.css`, filtered to `brxe-`/element selectors) — values vary per install. After the swap, restore parity in two places: set the Theme Style's contextual spacing to ACSS's values (`contextualSpacingHeading: 1.2em`, `contextualSpacingParagraph: 1em`, custom targets `1em`), and put the structural rules in a labeled **parity layer** in the child theme with **ACSS's own selectors and specificity**, so classes keep winning exactly as they did. Scope the button box to `.brxe-button.bricks-button`; give it `border-width`/`border-style` only and `border-color: transparent` on `:not(.outline)`, or it hides outline borders. The layer is transitional: retire it rule by rule as layouts move onto BEM classes. ⚠️ **On `bricks-native` the child theme is not a styling surface** (`stacks/bricks-native.md`, replacements table), so this layer is a sanctioned exception, not a pattern: it exists only to hold a ported site's look until its next design pass, and that pass retires it (decided for ETS by Michael, 2026-11-10). Don't add component rules to it, and decide its retirement at the time it is created.
 **First seen:** ETS, 2026-11-10 — a live retrofit (fixed forward at the client's choice). Structural checks were all green after the swap; the client reported "page layouts are off, buttons are off, spacing is inconsistent." The parity layer brought it to "closer to accurate and usable" in one pass.
 
+### ACSS Color Scheme Switcher throws on Bricks 2.4 — `#bricks-toolbar` no longer exists `[stack:acss]`
+**Symptom / When:** Opening the Bricks builder on 2.4 with ACSS 3.x active throws one console exception and the ACSS color-mode toggle never appears in the builder toolbar:
+`TypeError: Cannot read properties of null (reading 'parentNode')` from `automaticcss-plugin/classes/Features/Color_Scheme_Switcher/js/bricks.min.js`. Nothing else breaks — front end, tokens, palette and every other ACSS feature are unaffected.
+**Why:** The script builds an `<li>` toggle and injects it via `querySelector("#bricks-toolbar :is(.group-wrapper.right,.group-wrapper.end)")`. Bricks 2.4 removed that node — `bricks-toolbar` appears **zero** times in `themes/bricks/includes/builder.php` on 2.4. `querySelector` returns null and the insert throws. The feature is redundant on 2.4 anyway: Bricks now ships its own color mode (`:root[data-brx-theme="dark"]` in `color-palettes.min.css`, `"defaultMode":"light"` in `bricksData`) — the builder absorbed what the ACSS feature provided.
+**Fix:** Turn the feature off; on a single-scheme brand nothing is lost.
+```php
+// wp --require=<file defining WP_ADMIN> eval-file <script>
+wp_set_current_user( 1 );
+$db = \Automatic_CSS\Model\Database_Settings::get_instance();
+$vars = $db->get_vars();                                   // FULL array — omitted keys reset to default
+$vars['option-color-scheme-switcher-enable'] = 'off';
+$db->save_settings( $vars, true );                         // instance method, never static
+( new \Automatic_CSS\Framework\Platforms\Bricks( $db ) )->after_save_settings();
+```
+⚠️ Verify the save didn't gut the output (see "ACSS is fully configurable headless via `Database_Settings::save_settings()`…" above): key count must be unchanged and `automatic-bricks.css` must hold its size. Here: 2113 keys in / 2113 out, exactly one changed, `automatic-bricks.css` 17,834 bytes before and after.
+**Stack:** Bricks 2.4 / ACSS 3.3.6 / AT 3.3.15 / BE 1.7.4 / WP 7.1.1
+**First seen:** SLVPR, 2026-09-21 — found by reading the builder console after the 2.4 update. It was the *only* error on the page.
+
+### ACSS primary buttons set an ink focus ring — invisible on dark sections `[stack:acss]`
+**Symptom / When:** Keyboard focus on an ACSS `.btn--primary` (and `.btn--primary.btn--outline`) inside a charcoal/dark band shows almost no ring; links and toggles on the same band can show the same ink ring.
+**Why:** ACSS flips `--focus-color` to `--bg-dark-focus` only inside its `.bg--dark` context class. A project that paints dark with a color utility (`.bg--base-dark`, `.bg--base-ultra-dark`) gets ink rings on charcoal on every link and toggle. Buttons are a second layer: the button variants set `--focus-color` on the button itself from `btn-primary-focus-color` (`automatic-bricks.css`, specificity (0,2,0)), so when that setting is a dark token (chosen for light surfaces), even a working dark context never reaches them.
+**Fix:** The general rule, once, in the child theme's dark-context block: `.bg--base-dark, .bg--base-ultra-dark, [class*="section--dark"] { --focus-color: var(--bg-dark-focus); }`. Then for each button placed on a dark surface, override on the button's own class, above (0,2,0): `.x.x.x { --focus-color: var(--base-ultra-light); }`.
+**First seen:** SLVPR, 2026-09-26 — header Contact and panel CTA on the charcoal bar; the link/toggle half surfaced the same day in the client keyboard pass on the header nav.
+
+### ACSS's form defaults point at palette slots a governance-minimal palette has disabled `[stack:acss]`
+**Symptom / When:** Form field borders, labels, placeholders and help text resolve to nothing (or the fallback) on a palette with Neutral disabled.
+**Why:** 92 of ACSS 3.3.6's 241 `f-*` defaults reference `--neutral-*`. On a palette whose neutral ramp lives in Base, those tokens are never declared.
+**Fix:** Before branding, survey every `f-*` value for `--(neutral|action|accent|secondary|tertiary)` and map each to the matching step of the slot that holds the ramp (here `--neutral-x` → `--base-x`), then apply the brand values on top, in one full-merge admin-context save. Also set `f-light-focus-color-opacity` / `f-dark-` to `1`: the default 0.25 ink ring is ~1.7:1 on paper, under WCAG 1.4.11. Not covered by `f-*` and left alone: ACSS's own `--bg-dark` / `--bg-light` / icon defaults still point at Neutral, so `.bg--dark` paints nothing on this palette (see the token-override entry: its bg is `--neutral-dark`). This is the measured detail behind `01` → "Guard the semantic tier".
+**First seen:** SLVPR, 2026-10-09 — the form prerequisites script; 92 → 0 dangling, `automatic-bricks.css` and the 867 form rules unchanged.
+
+### ACSS already spaces Post Content — hand-set margins on `h2`/`ul` inside it double up or zero out `[stack:acss]`
+**Symptom / When:** Subheads in a post sit far below the previous paragraph (68px here) and lists sit tight against the sentence introducing them, while everything else looks normal.
+**Why:** ACSS ships a flow-spacing system for `.brxe-text` and `.brxe-post-content` (`automatic.css`): `> * + *` gets `margin-block-start: var(--flow-spacing)` (1em), `> * + :where(h1…h6)` gets `var(--heading-spacing)` (1.2em, so it scales with the heading's own size), `--h2-spacing` etc. per level when set, and `margin-block-end: 0` throughout. Those selectors are `(0,1,0)` via `:where()`, so any class-scoped rule like `.post-body h2 { margin-block: … }` `(0,1,1)` wins and replaces the system rather than tuning it; a list rule with `margin-block: 0 …` removes the flow space above it.
+**Fix:** In a post-content block's `_cssCustom`, don't set vertical margins on its children; keep only non-spacing styles (lede size, list padding/gap, `figure { margin-inline: 0 }`, scroll-margin, caption/cite). Tune rhythm in ACSS's content-spacing settings (`--flow-spacing`, `--heading-spacing`, per-level `--h2-spacing`). Measure gaps between `.brxe-post-content > *` siblings to check, not the margins. See also `02` → "post-content element" (style descendants via `_cssCustom`, but no vertical margins) and "Removing ACSS: it styles Bricks elements by element type…", which lists the same flow values.
+**First seen:** SLVPR, 2026-10-09 — post single; the mockup's `.post-body h2 { margin-block: var(--space-xl) … }` put 68px above each H2. Removed: 35 / 17 / 17px (above H2 / below H2 / above list).
+
+### ACSS `ul.list--none` resets `margin-block` at (0,1,1), so a typed vertical margin on the list's own class does nothing
+**Symptom / When:** A grid pulled out by a typed negative `_margin` (to let padded items line up with the text above) moved sideways as intended but not vertically: every item sat one padding lower than before. Bricks emitted the rule; the computed `margin-top` was `0px`.
+**Why:** ACSS ships `ul.list--none, ol.list--none … { list-style: none; padding-inline-start: 0; margin-block: 0em 0px; }` at (0,1,1). A Bricks global class emits at (0,1,0), so on a `ul` that also carries `list--none` the class's `margin-top` / `margin-bottom` lose. Left and right are untouched, which is what makes it look half-working. ACSS's base `:where(ul) { margin-block: 0 }` is zero-specificity and not the culprit.
+**Fix:** Keep the typed `_margin` for the inline sides; put the block-axis value in `_cssCustom` with the doubled class: `.my-list.my-list { margin-block: calc(var(--space-s) * -1); }`. Confirm by listing every rule that matches the element and sets a margin (a `styleSheets` walk with `el.matches(selectorText)`), not by reading the class's own CSS.
+**First seen:** SLVPR, 2026-10-25 — services archive #231, supporting-service items given a hover box.
+
 ## ACF
 
 ### ACF Pro — `default_value` seeds the form only, not `get_field()` reads
@@ -2794,6 +3030,7 @@ Safe for url/text/date subfields. For a group containing a `textarea` with `'new
 **Two more traps on the same storage.** (1) A field nested in a group is unreachable by its own name: a repeater inside a group stores as `options_<group>_<repeater>_<row>_<sub>`, and `get_field()` at options level resolves only top-level names, so `get_field( '<repeater>', 'option' )` returns `null` while the rows exist and every helper that reads the group works. Ask for the group, or read the raw row by its full key. (2) **`update_field()` on a group can return `false` while the values land.** The group updater writes each sub-value and its return doesn't aggregate them, so the return value is not a success test here. (The opposite of `_bricks_page_*_2`, where the return value is the *only* reliable test; don't carry the habit across.) Verify a group write in a **fresh process** or against the raw row (`wp option get options_<group>_<repeater>_0_<sub>`), and mind the next entry before writing a whole group back.
 **Watch for:** an existing group that already works is not evidence the technique is sound. One group on the same install accepted a direct subfield write with no trouble *only because its group rows had been created by the original build*; the two groups added later both read `null` until repaired.
 **First seen:** WCDP, 2026-08-14 — meeting-schedule links on an options group, caught only because the `empty_not` condition was tested by populating a value rather than trusting the absent link. · **Clemente, 2026-08-03** — a repeater nested in a group read `null` by its own name, and the group `update_field()` that set a new flag returned `false` though the value had landed; about ten minutes chasing a write that had worked.
+**Extended (SLVPR, 2026-10-11 / 10-14):** the API route fails too, and lies the other way. `update_field( 'field_<subfield_key>', $v, 'option' )` on a sub-field of an options-page group returns `true` and writes nothing: ACF resolves a write by sub-field key only through its parent, and standalone it has none to build `options_<group>_<sub>` from. Write the single row directly (`wp option update options_<group>_<sub> <value>` for a scalar whose `_options_…` reference row already exists), or write the whole group by the **group's** key after reading it raw (`get_field( '<group>', 'option', false )`; a formatted read is the next entry's corruption). Read back in a fresh process either way; the `true` proves nothing.
 
 ### Round-tripping an ACF GROUP through `get_field()` → `update_field()` double-applies subfield formatting
 **Symptom / When:** You add one subfield to an ACF group on an options page by reading the group, setting a key, and writing it back. The new value saves correctly — and an *unrelated* sibling subfield silently gains duplicated markup (`Open Saturdays<br /><br />10 AM to Noon`).
@@ -2804,6 +3041,7 @@ update_option( 'options_my_group_my_subfield', 'Open Saturdays, 10 AM to Noon' )
 ```
 Or read unformatted with `get_field( $name, 'option', false )` before merging. If you have already done it, the raw value is repairable — write the plain-text original back to `options_<group>_<sub>` and re-read to confirm.
 **First seen:** WCDP, 2026-08-10 — adding a short-hours subfield for the header bar corrupted the sibling hours textarea, which the global footer renders on every page.
+**Extended (SLVPR, 2026-11-12) — the raw merge, tested.** `get_field( '<group>', 'option', false )` returns the raw values keyed by field key, exactly as stored (every sub field `===` its `options_<group>_<sub>` row). Merge the new keys into that array and `update_field( '<group>', $merged, 'option' )`: tested on a throwaway post id, the round trip is byte-for-byte. Read each `options_<group>_<sub>` back afterward and abort on a mismatch (the return value isn't a success test, per the previous entry), and seed only where a field is empty so a re-run never overwrites client edits.
 
 ### ACF `get_field()` caches per request — a read taken before a same-process write reports the OLD value
 **Symptom / When:** A script writes ACF sub-field option rows directly (`options_<repeater>_<n>_<sub>` plus the `_options_…` key row), then reads the repeater back in the same `wp eval` to confirm. Every row comes back with the new sub-field empty. The write reported success.
@@ -2853,6 +3091,7 @@ SELECT option_name, option_value FROM wp_options
 WHERE option_name LIKE 'options_<repeater>_%_<subfield>' ORDER BY option_name;
 ```
 **First seen:** WCDP, 2026-09-21 — appending one row to a meetings repeater baked `<br />` into two existing schedules. It was caught on readback and reverted byte for byte. The same SQL check then found that an earlier round-trip had already damaged seven address rows in a second repeater, which had rendered doubled line breaks for weeks. The one row added through the admin was clean, and that dated the damage.
+**Extended (SLVPR, 2026-10-12) — the same formatting breaks readback compares.** An idempotent copy script that skips unchanged fields or verifies its write will abort ("did not land") or rewrite every run on a WYSIWYG, because the formatted read went through `wpautop`. Raw reads fix strings but not repeaters: `get_field( $name, $id, false )` on a repeater returns rows keyed by **field key** (`field_…`), not sub-field name. Compare strings raw and repeaters formatted (`==`, since formatted rows can carry extra keys): `$read = fn( $f ) => is_string( $want[ $f ] ) ? get_field( $f, $id, false ) : get_field( $f, $id );`. A second run must report nothing to do.
 
 ### Bricks ACF query loop: `objectType: acf_<field>`; repeater subfields are `{acf_<repeater>_<subfield>}`
 **Symptom / When:** A Query Loop set to an ACF **repeater** renders the right number of rows but every subfield tag (`{acf_feature_title}`) prints **literally**. Relationship loops resolve fine; repeater subfields silently don't.
@@ -2874,6 +3113,7 @@ add_filter( 'bricks/query/run', function ( $results, $query ) {
 **Relationship / post-object loops are the same, so they cannot paginate.** `set_loop_query()` returns `get_field()`'s whole array for those too, with no `paged` slicing, no `found_posts` and no `max_num_pages`, so a Pagination element shows nothing. For a paginated grid driven by a relationship field, resolve the IDs yourself and feed them to an `objectType: 'post'` loop as `post__in`, in a `bricks/posts/query_vars` filter scoped to that element (keep the element's own `posts_per_page`). That's a real `WP_Query`, and native pagination works. On a singular template, also see "`redirect_canonical` 301s requests you meant to serve…".
 **Native Woo tags render empty in a relationship loop.** `{woo_product_price}` and other tags that read the global `$product` come out blank in an `acf_<relationship>` loop of products, because Bricks sets the Woo product global only for product queries. Post-context tags keep working, which makes it look tag-specific. Register a project tag that resolves the product from `\Bricks\Query::get_loop_object()` (not `get_the_ID()`, which is the page here) and returns `wc_get_product( $id )->get_price_html()`, which handles ranges and sale markup. Build add-to-cart contracts the same way.
 **First seen:** TAB, 2026-05-29 — repeater loops rendered correct row counts with literal subfield tags; grepping `provider-acf.php` gave the namespaced format. · **Extended:** WCDP, 2026-08-10 — capping a repeater list in the global footer while its own page shows the full set. · **Extended:** THM, 2026-08-30 — a 9-per-page grid on a CPT single, rebuilt from an ACF relationship loop to a `post__in` query and confirmed across two pages. · **Extended:** MMHN, 2026-07-21 — a guide single's related-products row: titles, images and links per item, prices blank. · **Clemente, 2026-07-26** — a footer partner band from an options-page repeater, built on a custom query type in the belief the native loop couldn't reach options (WCDP disproved that); the gate-tag pattern is the part kept.
+**But not inside a group (SLVPR, 2026-10-17, Bricks 2.4.2):** a repeater nested in an ACF **group** is not registered as a loop at all; Bricks lists only the subfield tag (`acf_<group>_<sub>`, parent `<group>/repeater`) and no `acf_<repeater>` loop type, so the loop renders nothing. Register a repeater meant for a Bricks loop at the top level of the field group. Check before building: `\Bricks\Integrations\Dynamic_Data\Providers::get_registered_provider( 'acf' )->get_tags()` should hold a key `acf_<name>` with `field.type = repeater`.
 
 ### ACF `gallery` / `image` fields are NOT loopable in Bricks — a repeater's image SUBFIELD renders per row only with return format `id`
 **Symptom / When:** (1) A loop set to `objectType: acf_<gallery_field>` renders the loop shell (`data-start=0 data-end=0`) but **zero items**, though the field has images. (2) A repeater loop renders the right row count and text subfields resolve, but an **image** subfield bound to a Bricks image element renders nothing.
@@ -2987,6 +3227,30 @@ Copy the raw option, not `get_field()` output, which applies formatting (`new_li
 **Fix:** Parse in the site zone and format the object directly: `DateTimeImmutable::createFromFormat( '!Ymd', $ymd, wp_timezone() )->format( 'l, F j' )`. The `!` zeroes the unspecified fields. Grep new code for `strtotime(` on ACF dates.
 **First seen:** WCDP, 2026-09-30 (Site Manager dashboard event list).
 
+### `(array) get_field()` on an empty relationship returns `['']` — and `get_the_title( '' )` is the current post's title
+**Symptom / When:** An admin column listing a relationship field's titles shows the row's own title for every post with the field empty.
+**Why:** An empty ACF relationship returns `''` (or `null` before first save). `(array) ''` is `['']`, and `get_the_title( '' )` falls back to the global post, which in an admin list is the row being rendered.
+**Fix:** Filter before mapping: `array_map( 'get_the_title', array_filter( array_map( 'intval', (array) get_field( $name, $id ) ) ) )`. Same trap anywhere `get_the_title`, `get_permalink` or `get_post` gets an empty value.
+**First seen:** SLVPR, 2026-10-11 — the Testimonials list's Services column.
+
+### ACF bidirectional relationships don't backfill, and a link made from the far side lands at the end of the list
+**Symptom / When:** Two relationship fields that describe one link (service → case studies, case study → services) are made bidirectional (`'bidirectional' => 1`, `'bidirectional_target' => [ '<other field key>' ]`, on both). The new side is empty for existing content, and a list whose first item means something ("the featured one") changes unpredictably as editors work.
+**Why:** `acf_update_bidirectional_values()` (`acf-bidirectional-functions.php`) only runs on a field update and diffs the old and new values of the side being saved. Nothing walks existing data. Each addition is written to the other side as `array_merge( current, [ id ] )`, so it goes to the end; a removal drops it and the next item moves up.
+**Fix:** Backfill once by script, with ACF's recursion flag set so the source side isn't rewritten: `acf_set_data( 'acf_doing_bidirectional_update', true )`, `update_field()` per item, then `false`. Check both sides agree for every pair afterwards. "First item is featured" is safe under the append rule (a new link never displaces it). Bricks' `acf_<relationship>` loop has no limit ("Bricks ACF query loop: `objectType: acf_<field>`; repeater subfields are `{acf_<repeater>_<subfield>}`", its "No limits" paragraph), so show only the first with `bricks/query/result` scoped on `$query->object_type`, plus `bricks/query/result_count`.
+**First seen:** SLVPR, 2026-10-17 — service `case_studies` ↔ case study `related_services`, replacing a single `featured_case_study` field that drifted from the case study side.
+
+### ACF image field previews ignore a size cap in CSS — ACF writes it inline on the wrapper
+**Symptom / When:** An image field's preview fills the column (a square portrait ran ~630px tall on Site Settings) whatever `preview_size` says, and a CSS `max-height` / `max-width` on `.image-wrap img` from `admin_head` has no effect.
+**Why:** ACF's JS sets `style="max-width: <preview width>px"` on `.image-wrap` and `style="max-height: 100%"` on the `<img>`. Inline styles beat any selector; and with only `medium_large` or larger generated, the preview width is 768px.
+**Fix:** Cap the wrapper with `!important`, the one legitimate use: `.acf-field.acf-field-image .acf-image-uploader .image-wrap { max-width: 240px !important; }`. Check with `getComputedStyle(wrap).maxWidth` rather than by eye.
+**First seen:** SLVPR, 2026-10-17 — admin UX pass, founder photo and client logo previews.
+
+### ACF options page: a scripted save with an empty required field returns HTTP 500 — that's ACF's validation, not a crash
+**Symptom / When:** A save test that reposts an ACF options form (cookie + the form's own inputs) with a required field blank gets `500`, and the stored value is unchanged.
+**Why:** ACF validates server-side on submit; with no JS in the loop, a failure ends in `wp_die( 'Validation failed' )` (`includes/validation.php`), which sends 500. In a browser, ACF's JS stops the submit and shows the message inline first.
+**Fix:** Read it as a pass for a required-field test: confirm the value is unchanged and the error log is clean (no PHP fatal). A successful save is `302` to `…&message=1`.
+**First seen:** SLVPR, 2026-10-24 — Page Copy → Services page, blank Introduction posted as the Site Manager.
+
 
 ## WordPress core — CPTs, rewrites, canonical, mail
 
@@ -3010,6 +3274,8 @@ register_post_type( 'author', [
 ```
 **General rule:** check any CPT name against WP's reserved query vars (`p`, `name`, `page`, `paged`, `author`, `category`, `tag` — see `wp-includes/class-wp.php::public_query_vars`). Any overlap needs an explicit `query_var` override.
 **First seen:** TAB, 2026-05-28 — an `author` CPT for bylines decoupled from `wp_users`; `/authors/` worked, `/authors/trace-baum/` 404'd.
+**The other direction (SLVPR, 2026-10-09):** the CPT's own query var is public on every URL. `register_post_type()` defaults `query_var` to the type name, so `/contact/?service=crisis-management` renders that service post (or 404s, `?location=cleveland`) instead of Contact; service CTAs passing `?service={slug}` to a form all landed on the wrong page. Fix: `'query_var' => false` (pretty permalinks keep working via `post_type=` + `name=`; Bricks loops query by `post_type` and are unaffected), then flush rewrites. Check every CPT whose name could also be a form or tracking parameter.
+**Same list, different trigger (SLVPR, 2026-10-11):** a test parameter can collide too. `?w=400` (meant as "width") is WordPress's week-of-year query var, so the main query becomes a date query matching nothing and the page renders the 404 template; `m`, `p`, `s`, `cat`, `year`, `day` behave the same. Name cache-busters and test params something unregistered (`?cb=`, `?zz=`). List them with `wp eval 'echo implode(" ", $GLOBALS["wp"]->public_query_vars);'`.
 
 ### A taxonomy rewrite nested under a CPT archive slug 404s — the CPT's own attachment rule matches first
 **Symptom / When:** A CPT with `has_archive: 'stories'` and a taxonomy with `rewrite: ['slug' => 'stories/theme']`. The archive and singles work; **every term archive 404s**, though `rewrite_rules` contains the taxonomy rules and the terms exist.
@@ -3161,6 +3427,30 @@ The Bricks builder renders on the front end, so the fallback still shows while d
 **Why:** A per-environment *file* has to be remembered at every sync; a per-environment *condition* travels with the code and evaluates correctly wherever it lands. Non-production hostnames change (a migration, a new staging domain), and a check that names them disarms itself without a sound.
 **Fix:** The convention is in `01` (environment-gated code names production; the unknown-host direction is chosen per hazard: a visibility switch fails open, a safety trap fails closed). Implementation notes from the incident: define the production-host list once, guarded with `defined()` so an mu-plugin and the core plugin can both declare it; keep the kill-switch's data in place and have it return empty off-production; and verify both sides anonymously in the same pass (the staging side through the maintenance-mode `should_apply` bypass, the live side with `curl --resolve` to the edge).
 **First seen:** Clemente, 2026-09-08 — a staging hostname change silently disarmed a staging mail trap; the section kill-switch was then made host-aware so staging shows every section and live hides three, with no staging-only file left to exclude from the next promotion.
+
+### A category base equal to the posts page's slug breaks the blog's pagination
+**Symptom / When:** The blog is the Posts page at `/thinking/` and categories should read as part of it. Setting Settings → Permalinks → Category base to `thinking` gives `/thinking/media-relations/`, and `/thinking/page/2/` stops paging.
+**Why:** Category rewrite rules come before page rules. `thinking/(.+?)/?$` matches `/thinking/page/2/` first, as a category named `page/2`, which 404s.
+**Fix:** A two-part base, e.g. `thinking/topic` (`/thinking/topic/{slug}/`), or `/category/`. Verify `/thinking/page/2/` still pages (or 404s only when there's no page 2) after any base change, and `flush_rewrite_rules()`.
+**First seen:** SLVPR, 2026-10-17 — caught at planning, before the setting was changed.
+
+### A sorted taxonomy's edit-screen tag box saves its terms back alphabetically — every Update wipes the entry order
+**Symptom / When:** A non-hierarchical taxonomy registered with `'sort' => true`, so `term_order` keeps the order terms were entered in (outlets in the client's order). The front end reads that order correctly until someone clicks Update on the post in the classic editor; after that the terms come back alphabetical. Nothing in the form was touched.
+**Why:** `sort` only makes `wp_set_object_terms()` record `term_order`. The tag box fills its textarea from `get_terms_to_edit()` → `get_the_terms()` → `wp_get_object_terms()` with no `orderby`, i.e. by name. On save the box posts that alphabetical, comma-separated list and `wp_set_object_terms()` records it as the new order.
+**Fix:** Register the taxonomy with `'args' => array( 'orderby' => 'term_order' )` next to `'sort' => true`. `wp_get_object_terms()` merges a taxonomy's `args` over the call's, so `get_the_terms()` and the box list the terms in entry order, and a save writes the same order back. Check: `get_terms_to_edit( $post_id, $tax )` returns the entry order, then save the post and re-read `wp_get_object_terms( …, [ 'orderby' => 'term_order' ] )`.
+**First seen:** SLVPR, 2026-10-17 — admin UX pass. One Update by the Site Manager test account re-sorted a case study's six outlets; caught by a before/after snapshot of every field the save could touch, then restored.
+
+### `add_meta_box()` refuses an id that was removed on the same screen — rename a core box in place instead
+**Symptom / When:** To retitle a core metabox (Post Attributes → "Display order", a taxonomy box per post type) you `remove_meta_box()` it and `add_meta_box()` it again with the same id and callback. The box disappears entirely.
+**Why:** `remove_meta_box()` doesn't unset the entry; it sets it to `false` so later registrations can't bring it back. `add_meta_box()` checks for exactly that and returns early (`wp-admin/includes/template.php`).
+**Fix:** Change the title in place on `add_meta_boxes` (priority 20, after core registered its boxes): `$wp_meta_boxes[ $post_type ]['side'][ $priority ][ $id ]['title'] = 'Display order';`, looping the priorities. Help text for Post Attributes goes on `page_attributes_misc_attributes`; a taxonomy box's help line is the taxonomy label `separate_items_with_commas`.
+**First seen:** SLVPR, 2026-10-17 — admin UX pass; the Outlets and Display order boxes vanished from every CPT screen until renamed in place.
+
+### A custom excerpt meta box double-escapes on every save: `post.php` already ran the excerpt through `format_to_edit()`
+**Symptom / When:** A box that replaces WordPress's Excerpt box (here "Card summary" under the title) echoes `esc_textarea( $post->post_excerpt )`. Each save stores apostrophes and ampersands one level more escaped: `'` → `&#039;` → `&amp;#039;`. Once it reaches two levels the front end shows "Cleveland&#039;s" literally, on cards and in a meta description fed from the excerpt. Posts never saved through the box look fine, which hides it for weeks.
+**Why:** `post.php` loads the post with `get_post( $id, OBJECT, 'edit' )`, whose `edit` filter runs `format_to_edit()` (esc_textarea) on the excerpt. Escaping again in the box double-encodes; the browser shows one level of entity in the textarea and submits it as text.
+**Fix:** Echo it as core's `post_excerpt_meta_box()` does: `echo $post->post_excerpt; // textarea_escaped`. Then repair stored excerpts by decoding until stable (`html_entity_decode( …, ENT_QUOTES | ENT_HTML5 )` in a loop) and confirm on the rendered cards. Same trap for any field rendered from `$post` on the edit screen.
+**First seen:** SLVPR, 2026-11-12 — an ACF save test on the 6.8.11 update showed Cleveland's card summary change on a no-change save; Ideastream, Destination Cleveland and MONOPOLY were already escaped from wp-admin saves on 10-25 (core plugin 0.22.1).
 
 
 ## Rank Math + Bricks
@@ -3366,6 +3656,12 @@ non-breaking spaces). `%%post_excerpt%%` is `wp_trim_words(…, 50)`, about 300 
 archives. Trim generated descriptions in the core plugin on `seopress_titles_desc`, `seopress_social_og_desc` and
 `seopress_social_twitter_card_desc` (the last two pass the whole `<meta>` tag), skipping hand-written values.
 **First seen:** NLTA, 2026-11-17 (`NLTA_SEOPress::shorten`).
+
+### Testimonials: no review or star markup for the business's own reviews
+**Symptom / When:** A plan to mark up testimonials or Google reviews on the client's own site with `Review` / `AggregateRating` for star snippets.
+**Why:** Since 2019 Google shows no review stars for `LocalBusiness` / `Organization` reviews the business publishes about itself ("self-serving reviews"), and markup that solicits them can draw a manual action. The FTC's 2024 rule on reviews and testimonials also requires that they be real and not edited to change their meaning.
+**Fix:** Show stars visually only. Bricks' Rating element keeps its review schema off unless its `schema` checkbox is set; leave it unset. This holds whichever SEO plugin is in use (Rank Math, SEOPress or none). Get the client's approval on each review that goes up; asking the reviewer is good practice.
+**First seen:** SLVPR, 2026-10-11 — the testimonial post type and carousel.
 
 ## Mailster
 
@@ -3734,6 +4030,7 @@ Diagnose by reading the snapshot itself: `SELECT published FROM wp_wsf_form WHER
 **⚠️ Render order is each field's `sort_index`, not its position in the section's `fields` array.** A field object added without one defaults to `0` and renders **first**. For example, a consent notice appended under the submit publishes above "First name". When adding a field through the API, give it an explicit `sort_index` (max + 1, or re-index the section) before `db_update_from_object()` → `db_publish()`. Then check the order in the **published** copy (`wsf_form_get_object($id, true)`), not the draft, and re-export the `.wsf.json`, because the portable artifact goes stale silently. This is the API route, and it's safe. The caution in the Turnstile/CAPTCHA entry below is about patching `wp_wsf_field.sort_index` directly in the database, which does nothing until the form is republished.
 **⚠️ Verify in a real browser, NOT curl** — WS Form renders fields **client-side** (JS hydrates a `wsf-form-canvas` skeleton), so curl shows the canvas and section labels but few or no `<input>`s. That is expected, not a failure.
 **First seen:** TAB, 2026-05-30 — a quote form built entirely via the API and exported as a re-importable artifact; the curl output nearly read as a broken build. · WCDP, 2026-08-18 — a consent-notice field added via the API published at the top of the form until the section was re-indexed. · **Clemente, 2026-07-29** — a tribute select submitted its label text as its value. · **Clemente, 2026-08-25** — a value-first chip grid (`radio_field_value: 0`, `radio_field_label: 1`) built against a builder-saved radio. · **Clemente, 2026-09-10** — a cloned form carried a stray top-level `action_email_subject`; the subject that fired was the published `meta` value all along.
+**Editing an existing list (SLVPR, 2026-10-17):** change the rows in place rather than delete-and-rebuild the form; a rebuild gives the form a **new ID**, and every Bricks WS Form element and shortcode on the old ID stops rendering. The meta is a serialized `stdClass` (`groups[0]->rows[n]->data = [ value, label ]`); then republish (`$f = new WS_Form_Form(); $f->id = $form_id; $f->db_publish();`, see the published-snapshot entry) and update the build script's list so a later rebuild doesn't restore the old values. Verify on the page (e.g. `?<field>=<new-value>` pre-checks the box).
 
 ### WS Form — skin it by overriding root `--wsf-form-*` vars, never by writing rules against `.wsf-field` / `.wsf-label`
 **Scope:** this is the fallback for a WS Form site **without** ACSS's form layer — which includes every `bricks-native` site unless its stack file names another form owner. `[stack:acss]` The rest of this paragraph: On the ACSS stack (the 2026-08-18 convention) this entry does **not** apply: WS Form is skinned by ACSS's native form settings (`f-light-*` / `f-dark-*`, written with `save_settings()`), and the WS Form styler is off (`css_style` false). `--wsf-*` remaps are dead code there, because their consumers ship in the skin that `css_style: false` dequeues. See `01` → "Skinning third-party UI — check ACSS first", `assets/acss-form-brand.css`, and "WS Form `css_style: false` drops more than the skin" below.
@@ -3769,6 +4066,7 @@ Choice fields render as chips only when the field meta `checkbox_style`/`radio_s
 ```
 Turn section labels off at the data level (`label_render = ''` per section, set through the PHP API and carried by the `.wsf.json` export), not with CSS.
 **First seen:** WCDP, 2026-08-18 — found by a `getComputedStyle` DOM probe after screenshots showed "Section" with a rule through it. The legend markup fix had already landed and been verified in the served JSON, so the missing CSS was the only remaining explanation.
+**Extended (SLVPR, 2026-10-09, WS Form Pro 1.12.13 / ACSS 3.3.6):** five more, on `form--light`. (1) Button-style choices render as red primary buttons: ACSS skins chips from a fixed label rule setting `--btn-*` to primary values at (0,6,2), (0,7,2) checked, unreachable from `f-*`; override what it consumes one class higher, `.form--light.form--light .wsf-form :is(input[type="checkbox"], input[type="radio"]).wsf-field.wsf-button + label.wsf-label { --btn-*: … }` (and `:checked`). (2) ACSS's custom checkbox/radio `::before`/`::after` still draws in each chip's corner: `content: none` there, reset `padding-inline`. (3) Radio chips indent (native radio static, ~38px) while checkbox chips don't: make the chip input `position: absolute; inline-size: 1px; block-size: 1px; opacity: 0` and add a `:focus-visible + label` outline, since nothing else draws the chip's focus ring. (4) Selects lose their arrow: WS Form's `span.wsf-select-arrow` got its triangle size from the base CSS; size it (absolute, `border-width: 6px 5px 0`, wrapper `[data-type="select"]` relative). (5) Sections ship with `label_render` off, so legends are hidden by the base-chrome rule; set `label_render = 'on'` per section via the API where a legend should show. (6) **Show Message** renders as bare body text (`div[data-wsf-message] > .wsf-alert`; ACSS has no alert rules), so it is invisible on `form--dark`: color `.wsf-alert` per context, and move focus from the now-hidden submit to the message (`tabindex="-1"` + `focus()`).
 
 ### WS Form layout — `--wsf-form-grid-gap` drives BOTH axes, and the tile padding IS the gutter, so killing the grid's negative margins indents the form
 **Applies only where WS Form's base CSS loads** (styler on). With `css_style: false` (the ACSS-stack convention) these rules are dequeued; see the entry above.
@@ -3853,6 +4151,7 @@ curl -s https://challenges.cloudflare.com/turnstile/v0/siteverify -d 'secret=<ke
 **Also — position the CAPTCHA field ABOVE the submit button.** WS Form sorts by `wp_wsf_field.sort_index` and will happily place it after submit; the challenge then renders below the button and invites a click before it is solved, turning a lead into a validation error. Fix it by dragging in the WS Form UI, **not** by patching `sort_index` in the database — WS Form DB edits do not take effect until the form is republished.
 **First seen:** Highland, 2026-08-04 — grepping the live pages returned `challenges.cloudflare.com: 0` on both forms and briefly read as a broken integration; the forms are client-rendered. The same inspection found the turnstile field sorted *after* submit on both forms. · **Clemente, 2026-07-24** — static HTML suggested a 44-field application form wasn't rendering; headless render showed 48 fields in 9 sections and a working conditional reveal.
 
+**Extended (SLVPR, 2026-12-13) — headless can't get a token either.** Headless Chrome, even with a desktop UA, never receives a Turnstile token; with appearance `interaction-only` it shows a 74px challenge box instead. In headless, confirm only the client half: the Turnstile script loaded, `input[name="cf-turnstile-response"]` exists before submit, and no console error 110200 (hostname missing from the widget's domain list). Then wait for the first real submission's siteverify count; never send a test submission to a client to prove it. Also (SLVPR, 2026-10-09): Cloudflare's always-pass **test** secret did not reliably accept the dummy token on a second CLI call ("Invalid captcha response."), so do the final test-key check in a browser, which mints a fresh token each time.
 
 ### WS Form tracking meta is written whenever the form toggle is on — an empty value proves nothing
 
@@ -4267,7 +4566,7 @@ add_action( 'admin_menu', function () {
 
 ### SEOPress adds noindex/nofollow/redirection bulk actions to every CPT list — a scoped client role inherits them
 **Symptom / When:** A locked-down client role (Business/Site Manager) on a SEOPress site, with SEOPress's metaboxes removed for the role. The CPT list screens still offer *Enable noindex*, *Enable nofollow* and *Enable/Disable redirection* in Bulk actions, and the media library gets an alt-text bulk action. One wrong pick de-indexes a batch of pages.
-**Why:** SEOPress registers `bulk_actions-edit-{type}` and `bulk_actions-upload` filters **after default priority**, gated on nothing a content role lacks. Removing the `seopress_cpt` / `seopress_content_analysis` metaboxes removes only the metaboxes. A role's own `bulk_actions-*` filter at priority 10 runs *before* SEOPress re-adds its entries, so it looks written and does nothing.
+**Why:** SEOPress registers `bulk_actions-edit-{type}` and `bulk_actions-upload` filters **after default priority**, gated on nothing a content role lacks. Removing the SEOPress metaboxes removes only the metaboxes. A role's own `bulk_actions-*` filter at priority 10 runs *before* SEOPress re-adds its entries, so it looks written and does nothing.
 **Fix:** Filter at `PHP_INT_MAX` for the role, per list screen:
 ```php
 foreach ( array( 'edit-project', 'upload' ) as $screen ) {   // every CPT list the role sees, plus media
@@ -4278,6 +4577,7 @@ foreach ( array( 'edit-project', 'upload' ) as $screen ) {   // every CPT list t
 ```
 Verify by fetching the list screen **as the role** over HTTPS and grepping for `bulk-action-selector-top`. The `handle_bulk_actions-*` handler is still registered, so this removes the UI rather than building a hard wall. The same audit applies to any SEO plugin: check list screens, not just the editor.
 **First seen:** WCDP, 2026-09-30 — Site Manager role; SEOPress bulk actions were still in the Events list after the metaboxes were gone.
+**Corrected (SLVPR, 2026-10-21, SEOPress 10.3):** since SEOPress 9.9/10.x the classic SEO box is `seopress_metabox_opener`, not `seopress_cpt`, and the block editor gets a JS panel `remove_meta_box()` never touches. Use SEOPress's own per-role setting, which the classic box, the block-editor panel and term screens all read: `seopress_advanced_option_name` → `seopress_advanced_security_metaboxe_role` and `seopress_advanced_security_metaboxe_ca_role`, each `[ '<role>' => '1' ]`; keep `remove_meta_box( 'seopress_metabox_opener', … )` as a backstop. Verify as the role over HTTPS: no `id="seopress_metabox_opener"` in the edit screen. (Role playbook corrected `c81ff18`.)
 
 ### `bricks_template` is `capability_type => 'post'` — a client role with post caps reaches the template editor by URL
 **Symptom / When:** A scoped client role keeps the post caps (because the site's CPTs map onto them — see the load-bearing blog caps entry). Bricks' own menu is admin-only and builder access is denied, so templates look unreachable.
@@ -4373,6 +4673,24 @@ A delivered-but-unparsed rule means a parse error upstream, and the comment imme
 3. **Inline `<svg>` with `stroke="currentColor"`**, inheriting `color`. This is the cleanest token-driven route, but the icon must live in the markup, which usually means a template change.
 **First seen:** THM (inherited from its clone source), 2026-08-09.
 
+### `mix-blend-mode: multiply` shows a white box inside an `isolation: isolate` parent with no background
+**Symptom / When:** A logo on a white background, set to `multiply` to drop its white into the page color, still shows a white rectangle. Computed `mix-blend-mode` reads `multiply`.
+**Why:** `isolation: isolate` starts a new stacking context, and a blend mode only blends with what's painted inside that group. With a transparent parent, the group's backdrop is transparent, so multiply has nothing to multiply with and the white stays white. The page background is outside the group.
+**Fix:** Give the isolating parent an opaque background equal to the page color (here a BEM modifier, `page-title--logo` with typed `_background` paper), or isolate a smaller wrapper that has one. `02` → Typed visual settings → Filters, blend mode and isolation: its duotone recipe works precisely because the wrapper has `_background`.
+**First seen:** SLVPR, 2026-10-11 — the client logo in the case study title band (`.page-title` is isolated for its background slash).
+
+### A grid whose side items are sometimes not output: the main item auto-places into the wrong track
+**Symptom / When:** A carousel laid out as `auto minmax(0, 1fr) auto` (prev arrow, slider, next arrow) shows the slider pinned left and narrower than the row when the arrows aren't output, for example a slider control that skips itself with one slide. With arrows present it looks right.
+**Why:** Without the first item, grid auto-placement puts the slider into track 1, the `auto` column, which shrinks to its content. The `1fr` track sits empty to its right.
+**Fix:** Pin the main item to its track: typed `_gridItemColumnSpan: '2'` (outputs `grid-column: 2`: line placement, not `span 2`) on the slider's class. With no arrows, the empty `auto` tracks collapse to the column gaps, so the item centers. Keep breakpoint overrides (`1 / -1`) as they are.
+**First seen:** SLVPR, 2026-10-17. A testimonials carousel on a service page with one linked testimonial: the card sat left at 1007 of 1320px.
+
+### An overlay copy of inline text sits high when the text has a tight line-height
+**Symptom / When:** An absolutely positioned twin of an inline figure (a count-up laid over the real number) renders its glyphs several pixels above the real ones; the larger the font and the tighter the line-height, the bigger the gap (~10px at 110px / `line-height: .9`).
+**Why:** The real text is an inline box, and an inline box is as tall as the font's content area (ascent + descent), whatever the line-height. The absolute twin is blockified, so its line box is its own line-height; at .9 that's shorter than the content area and the glyphs ride up by half the difference. Centering it with `top: 50%; translateY(-50%)` gets close but rounds a pixel off at some sizes.
+**Fix:** Give the twin `line-height: normal` and `top: 0`: its line box then equals the font's content area and the glyphs land on the same baseline. Verify by pixel comparison of the twin against the static text, not by eye. Don't stack the two in an `inline-grid` instead: grid items are blockified, and the text reads "421 M+" (innerText, and possibly to assistive tech).
+**First seen:** SLVPR, 2026-10-25 — a CSS count-up overlay on case study figures, caught by Mike on the case study outcome band.
+
 ## Fonts
 
 ### Painted ink can overflow its box with no layout overflow — `scrollWidth` passes, an element screenshot catches it
@@ -4447,6 +4765,7 @@ curl -s https://example.com/wp-content/uploads/_diag.php; rm <WEBROOT>/wp-conten
 **Fix:** Use PHP-path WP-CLI (`wp eval`, `wp eval-file`, `wp option get/update`, `wp post *`) for DB work on Local; avoid `wp db query`/`wp db cli`, and use `$wpdb` inside `wp eval` for SQL. If everything DB-related fails, start the Local site first.
 **No flag rescues it.** Passing Local's real socket (`--socket=…/Local/run/<siteId>/mysql/mysqld.sock`) fails with the identical `/tmp/mysql.sock` error: WP-CLI runs a SQL-modes preflight query before yours, and the preflight ignores pass-through flags. `wp db export` does work on the same box, so the failure is specific to `query` / `cli`.
 **First seen:** MMHN, 2026-07-16. · **Extended:** pkjsupport, 2026-10-04 — `query` and `query --socket` both exit 1, `wp db export` exits 0.
+**Extended (SLVPR, 2026-10-24) — not only Local, and not always loud.** On a RunCloud box (jbm003) `wp db query "SELECT … LIKE '%x%'" --skip-column-names` printed nothing, or `Success: Query succeeded. Rows affected: -1`, exit 0, for queries that matched (a positive control included), while an earlier query in the same command had printed rows; `$wpdb` in `wp eval-file` found 50 matching meta rows. Cause not isolated (the `mysql` client shell-out path). For anything that becomes a claim, query through `$wpdb` and print a count, with a known-positive query first.
 
 ### `wp media import` of SVG fails as CLI user 0 — sideload as an admin user
 **Symptom / When:** `wp media import icon.svg` errors "Sorry, you are not allowed to upload this file type" even though SVG uploads work fine in wp-admin and Bricks' SVG support is enabled.
@@ -4561,6 +4880,12 @@ In-house plugins and mu-plugins legitimately appear (they have no updater). Ever
 **Fix:** Check with an exact query: `get_posts( [ 'post_type' => '<type>', 'name' => $slug, 'post_status' => 'any', 'numberposts' => 1, 'fields' => 'ids' ] )`. Then verify final counts against the source corpus (a source-slugs minus staged-slugs diff), never the script's own created/skipped tally. The same collision breaks legacy redirects; see "Legacy root-slug redirect silently skipped".
 **First seen:** MMHN, 2026-07-18 — a recipe import came up 86 of 87. The missing post was shadowed by the featured image of a near-identically slugged sibling, the exact pair the IA doc had warned never to merge.
 
+### A PHP arrow function in a tree-patch script captures the tree by value: an index re-read after a splice is stale
+**Symptom / When:** A script defines `$ix = fn() => array_flip( array_column( $tree, 'id' ) );`, splices elements into `$tree`, then calls `$ix()` again to find an element and edit it. It edits whatever now sits at the old position, or nothing. Element order in the stored array can hide it on the first run.
+**Why:** PHP arrow functions capture outer variables by value when they're created. `$ix()` always reads the original `$tree`.
+**Fix:** Recompute inline after every splice (`$i = array_flip( array_column( $tree, 'id' ) );`), or use `function () use ( &$tree ) {…}`. Before writing a tree, check every child exists and points back to its parent, and refuse to write if not: that check caught a different broken edit the same day before it landed.
+**First seen:** SLVPR, 2026-11-12 — a page-copy tree-patch script; the first run was spared by element order (verified: 72 elements, links consistent).
+
 ## Analytics & search measurement
 
 > **Scope note (2026-09-11).** Added as a deliberate expansion, recorded in `00`. The knowledgebase's
@@ -4667,6 +4992,12 @@ the finding.
 **Verify:** the page source shows `&gtm_preview=env-N`, not `&amp;`, in the loader; and on the network, the environment's version loads no `gtag/js` / `analytics.js` when its tags are paused.
 **First seen:** MMHN, 2026-10-01 — found during performance profiling, when more than half the page's JS on staging turned out to be Live-container Google scripts. Present for almost four weeks.
 
+### A direct Google "write a review" link needs the Place ID — the Maps `cid` link can't be converted
+**Symptom / When:** The site needs a "Leave a review" link, and all that's on hand is the Business Profile's Maps URL (`maps.google.com/?cid=…`).
+**Why:** The direct link is `https://search.google.com/local/writereview?placeid=<Place ID>`. The `cid` is a different identifier, and the Maps page's HTML doesn't expose the Place ID to a plain fetch.
+**Fix:** Have the profile owner copy the link from Business Profile → "Ask for reviews" (or "Get more reviews"), or look the Place ID up in Google's Place ID Finder. Store it in its own options-page URL field and hide the button while it's empty.
+**First seen:** SLVPR, 2026-10-11 — the Contact page's "Leave a review" button.
+
 ## Diagnostic patterns
 
 **First move when a rendered page is wrong: `curl` it.** The raw server response has no JS, browser cache or CSS applied, so one request partitions the problem. Correct HTML means the fault is in JS, CSS or a cache layer, and PHP is exonerated. Wrong HTML means it's server-side, and the browser is irrelevant. Make the check print something either way (`00`, evidence discipline). (THM, inherited from its clone source, 2026-08-09.)
@@ -4764,8 +5095,8 @@ The general form, which outlives any Chrome version: **a screenshot is evidence 
 **Companion trap: `--screenshot` writes the file and never exits.** With `--virtual-time-budget`, headless Chrome writes the PNG and keeps running, so the shell call runs to its own timeout and looks like a failed capture. Wrap each capture in a hard limit and treat the file as the result: `perl -e 'alarm 30; exec @ARGV' "$CHROME" --headless=new … --screenshot=out.png URL`, then `pkill` the profile dir. A `file://` harness iframing an `https` page with a self-signed cert hung outright; use a real page. Before trusting a negative, sanity-check the harness: render a page you know is correct at the same width, and if that looks broken too, the tool is the problem.
 Companion diagnostic when no CDP tooling is available: save the page locally, append a `<script>` that writes `getComputedStyle` / `getBoundingClientRect` results into `document.title`, and read it back via `--dump-dom` — a poor man's headless evaluate. Same family as "Diagnostic JS via a Bricks code element".
 **First seen:** Nametank (ext-mem), 2026-08-13 — the new header burger appeared "missing" in every 375px screenshot after the offcanvas build; an hour of cascade archaeology chased a phantom overflow (solo body children each "measuring" ~500) before the clamp was identified. The layout had been correct all along; an iframe-embedded 375px viewport showed the burger rendering perfectly.
-⚠️ **UNVERIFIED SINCE.** The ~500px figure is a claim about a tool, not about the stack, and Chrome moves. Re-verify against the current Chrome before relying on the number. Consider also whether raw headless-Chrome CLI is still the house method for visual verification — if a real-browser driver with `resize_window` has replaced it, this entry's audience is narrower, though the principle and the `--dump-dom` fallback both survive.
 **Re-confirmed for windowed Chrome:** pkjsupport, 2026-10-04 — `resize_window` to 360px left `innerWidth` at 1634; the same-origin iframe measured 360 / 863 / 1366 exactly. The headless no-exit trap: pkjsupport, 2026-10-07.
+**Re-verified (SLVPR, 2026-10-10, Google Chrome 154.0.8037.98):** a `--window-size=400` shot was a crop of a wider layout while 600 rendered with full gutters, so the floor still holds (this entry's "unverified since" flag is retired). The no-exit trap's cause: a running autoplay timer (a Pro Slider carousel) keeps the virtual-time budget from settling. Give each capture its own `--user-data-dir` as well as the `alarm` wrapper, so a loop over widths doesn't stall on the first.
 
 ### A regex delete across a PHP file can silently remove hundreds of lines — and `php -l` will not notice
 **Symptom / When:** After "removing one function" from a plugin file with a Python/sed regex, unrelated features die quietly. Dynamic tags render as their literal `{tag}` text, and a section gated on one of them disappears. Nothing fatals and the linter passes.
@@ -4778,6 +5109,9 @@ Companion diagnostic when no CDP tooling is available: save the page locally, ap
 **Why:** Chrome doesn't advance CSS transitions or fire rAF in a tab whose `document.visibilityState` is `hidden`. With a transition on the property (WS Form: 0.2s on border-color and box-shadow), computed style reports the start value indefinitely.
 **Fix:** Check `document.visibilityState` first. To measure a transitioned end state, set `el.style.transition = 'none'`, re-focus, read, then restore. Wait with `setTimeout(…, 80)`, not rAF. Same family as `00`'s "a real result that measures the wrong property."
 **First seen:** pkjsupport, 2026-10-07 — a WS Form field's focus ring (accent border plus a 2px `--focus-color` ring) read as absent until the transition was suppressed. Later the same day a rAF-based measurement hung in a background tab.
+**Extended (SLVPR, 2026-09-26, header/footer/auth builds):** The same background tab also (1) dispatches no `scroll` events, and smooth scrolling (ACSS sets `scroll-behavior: smooth`) never moves: use `window.scrollTo({top:400, behavior:'instant'}); window.dispatchEvent(new Event('scroll'))`, or set `document.documentElement.style.scrollBehavior = 'auto'` for the measurement and restore it, and confirm scroll-driven behavior (a TOC's current item) in a visible browser; (2) never holds focus (`document.hasFocus() === false`), so `el.focus()` moves `activeElement` but fires no `focusin`/`focusout`: dispatch `new FocusEvent('focusout', {bubbles:true, relatedTarget})` to test the logic and leave real keyboard checks to a person. Two more harness traps: screenshot coordinates are scaled (screenshot frame ≠ CSS viewport), so click by element ref or `el.click()`; and listeners added from the script tool can live in an isolated world, so record proof into the DOM (`document.documentElement.dataset.x += …`). Narrow viewports: see the headless-clamp entry.
+**Extended (SLVPR, 2026-10-09):** IntersectionObserver callbacks never fire for a hidden document either, and `document.elementFromPoint()` returns `null` inside a same-origin iframe; an offscreen test iframe (`left: -5000px`) is never "intersecting" because the implicit IO root is the top-level viewport. Don't ask for the window to be brought forward: define a stub `window.IntersectionObserver` before the engine loads, collect instances, fire `{target, isIntersecting: true}` on demand, and add `*{transition:none!important}` to read end states. For "is the whole card clickable", skip hit-testing: walk up from the link to the first ancestor that is positioned, transformed, filtered or has `will-change: transform|filter`; that is what a stretched `::after` fills. Keep the unfixed file as a control (the stub reproduced all three toolkit bugs on it; `assets/animations/README.md` already cites this entry for the stub).
+**Timers too (SLVPR, 2026-10-09):** after ~5 minutes hidden, Chrome's intensive throttling aligns `setTimeout` to one wake-up a minute, so even the `setTimeout(…, 80)` fallback above stalls for minutes and the extension disconnects. Measure from the shell instead: a throwaway same-origin page that iframes the target, measures after `document.fonts.ready` (no timers) and writes JSON into a `<pre>`, read with `--headless=new --ignore-certificate-errors --virtual-time-budget=60000 --dump-dom <url>`; unthrottled, logged out, no extension needed. Delete the page afterwards.
 
 ### Diagnostic: stop reasoning about the cascade — dump the matched CSS rules via CDP
 **Symptom / When:** "My rule isn't applying" on a Bricks/ACSS/Woo stack, where ACSS, Bricks' integration sheets, Bricks inline global-class CSS and the child theme all target the same elements and load in a non-obvious order.
@@ -4796,6 +5130,12 @@ for (const e of m.matchedCSSRules) {
 ```
 Narrow the property filter, or the output is unreadable. Pair it with a `getComputedStyle` read: **a correct computed value with no visual change means you're styling the wrong node** (see "A Bricks element with a link is wrapped in an `<a>`"), not losing a specificity fight.
 **First seen:** MMHN, 2026-07-20 — used four times in one session. It found an ACSS flow-spacing rule nobody suspected, a greedy in-house `a:not(.button)` rule, Bricks' `:not(#brx-content)` ID, and a container rule outranking class-only selectors. Every guess made before measuring was wrong at least half the time.
+
+### Contrast audits: `color-mix()` computes to `color(srgb 0–1 …)`, not `rgb()` — a 0–255 parser reports everything as ~1:1
+**Symptom / When:** A browser contrast audit (`getComputedStyle(...).backgroundColor`, parsed with a number regex) reports dark text at 1.11:1 on a light band whose background is a `color-mix()`.
+**Why:** Chrome serializes a `color-mix()` result in the color space it mixed in: `color(srgb 0.9325 0.92 0.9149)`, channels 0–1. `rgb()`/`rgba()` values are 0–255. The parser read 0.93 as nearly black.
+**Fix:** Scale when the string starts with `color(srgb`: `n.map((v, i) => i < 3 ? v * 255 : v)`. Sanity-check the audit on a known pair (ink on paper should read ~18:1) before trusting a run.
+**First seen:** SLVPR, 2026-10-24 — the interior header band, `color-mix(in srgb, var(--base) 10%, var(--base-ultra-light))`; the first audit read every element as failing.
 
 # === PROJECT SECTION — "we learned" ===
 
@@ -5001,6 +5341,7 @@ Pair it with `scroll-margin-top` on the body's headings (`02` → post-content),
 **First seen:** ETS, 2026-11-10 — legal-document single; the first CLI write rendered the body under the ToC on desktop, caught only once a headless browser measured it. The element was first chosen without a native comparison; the comparison above was run afterward, at Michael's request, and confirmed BE.
 
 *⚠️ The two entries below were written into the **master's** project section by a Tier 2 site (ETS, 2026-11-10, session closer). Unharvested and unreviewed — staged for Michael's review.*
+**Extended (SLVPR, 2026-10-09, BE 1.7.4):** the collapsible header (`div role=button tabindex=0`) toggles on **keyup** Enter/Space, so a keydown test does nothing. tocbot sets only `x-toc_active-link`; mirror it to `aria-current` with a MutationObserver. With `smoothScroll: 'false'`, keep `smoothScrollOffset` anyway: it becomes tocbot's `headingsOffset` for the active-item line. Gate placement server-side (an H2 count tag) as well as BE's `conditionalDisplay`, so no empty wrapper and label render.
 
 ### The builder's in-memory tree on a header or footer template is empty — the area key isn't `content` `[for 02 harvest]`
 **Symptom / When:** Reading the builder's in-memory tree (`02` → "Verifying a CLI-written tree") on a header or footer template, `$_state.content` is empty, and a save's payload has no `content` field.
@@ -5035,6 +5376,7 @@ add_filter( 'acf/update_value/key=field_x', function ( $value ) {
 ```
 Render from the parsed parts, never by echoing the stored HTML. **Test it as the client's user through ACF's real path**, not `update_field`/`acf_update_value` (WP-CLI is trusted and skips kses): `wp_set_current_user( <id> ); $_POST['acf'] = wp_slash( [ '<group key>' => [ '<field key>' => $paste ] ] ); acf_validate_save_post( false ); acf_save_post( 'options' );`, one process per case, because the stash is static. ⚠️ **Test trap:** `acf_update_value( $v, 'options', acf_get_field( '<subfield key>' ) )` on a **subfield** writes `options_<subfield name>` (`options_embed_code`), not `options_<group>_<subfield>`, and a read of the real option says "not saved". Delete the stray row and its `_options_…` twin.
 **First seen:** Millersburg Brewing (app-mbc25), 2026-11-13. A Pourwall tap-list embed field in Site Options. Saved as `shopadmin`, it came back with nothing, then was rebuilt through validate → update. Full module: app-mbc25 `inc/tap-list.php`. *(Tier 2 site, master project section, unharvested.)*
+**Extended (SLVPR, 2026-11-12, ACF Pro 6.8.11) — a second symptom of the same `wp_kses_post_deep()`:** kses normalizes `&` to `&amp;`, so a client-role user who types "A & B" in a text or textarea field stores `A &amp; B`. The page renders "&", but text and textarea fields escape the value again for display, so she sees `&amp;` on the next load (admins never do; WYSIWYG fields decode it, and `class` on `<p>` survives). Display-side fix, storage stays `&amp;` (stable, renders correctly): `add_filter( "acf/prepare_field/type={$t}", … )` for `text` and `textarea`, replacing `&amp;` with `&` in a string `$field['value']`. Test client edit screens with a real form post as the client role and read the field back on the screen, not only in the DB. At harvest, merge both into one "ACF runs `wp_kses_post_deep` on every field for roles without `unfiltered_html`" entry with both symptoms.
 
 ### A cross-origin embed iframe can't size itself: check for a resize message, then measure and set heights with container queries
 **Symptom / When:** A third-party widget iframe (tap list, menu, booking, reviews) shows an inner scrollbar or a block of empty space at the vendor's suggested `height` (e.g. `600px`), and the content height differs sharply between phone and desktop.
@@ -5070,6 +5412,7 @@ Render from the parsed parts, never by echoing the stored HTML. **Test it as the
 **First seen:** Clemente, 2026-11-16 — SEOPress Free 10.4 activated on a site whose `inc/auth-pages.php` noindexed the three auth pages via `wp_robots`; all three showed both tags until the meta was set. *(Tier 2 site, master project section, unharvested.)*
 
 *⚠️ The two entries below were written into the **master's** project section by a Tier 2 site (Clemente, 2026-11-16, `00` → After the harvest, rule 1). Unharvested and unreviewed — staged for Michael's review.*
+**Extended (SLVPR, 2026-10-21, SEOPress 10.3 free):** for *computed* noindex views (filtered archives, not just fixed pages) the meta isn't enough. SEOPress builds its robots tag through the `seopress_titles_noindex_bypass` filter (the one the established "SEOPress on a Bricks site — eight defaults…" item 7 uses for Woo), which `wp_robots` never reaches. One rule, two consumers: a `prefix_is_noindexed()` helper used by the `wp_robots` filter and by `add_filter( 'seopress_titles_noindex_bypass', fn( $v ) => prefix_is_noindexed() ? '1' : $v )`; still set `_seopress_robots_index = 'yes'` on fixed pages so the sitemap leaves them out. On a noindexed view SEOPress prints no canonical (`seopress_titles_canonical_on_noindex`, default false). SEOPress prints no robots meta while `blog_public` is 0, so verify at launch. **Share images:** with `_seopress_social_fb_img_attachment_id` set, SEOPress resolves the full-size file from the ID and ignores a sized URL in `_seopress_social_fb_img`; make the share image its own 1200×630 attachment and point both metas at it, with width and height. At harvest, merge with item 7/8 of the eight-defaults entry.
 
 ### `include:bluehost.com` alone blows SPF's 10-lookup limit — every ex-Bluehost root SPF is probably broken
 **Symptom / When:** A domain migrated off Bluehost keeps the stock root record `v=spf1 a mx ptr include:bluehost.com ?all`. Nothing visibly fails, but receivers evaluate it as **`permerror`** — no SPF at all for the root domain.

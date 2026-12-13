@@ -401,9 +401,17 @@ Static images default to lazy **even as the LCP hero** — set `loading: 'eager'
 - The image-context tag rules apply unchanged: return an array in image context (`03`).
 - Order matters (the control's own help text): the browser takes the first matching source, so list sources below the base breakpoint smallest first.
 
-⚠️ **Conflict to test (MFH, 2026-11-04, Bricks 2.4.5):** `{acf_*}` image fields on an options page rendered in both the `logo` and `image` elements there, including in `sources`, which the next entry says can't happen. One site doesn't settle it; re-test before relying on either statement.
+**Image fed from an options page — try the `{acf_*}` tag first; `bricks/element/settings` is the fallback.**
 
-**Image fed from an options page — `bricks/element/settings`, keyed on element id** (builder-verified — MMHN, 2026-07-21). `{acf_*}` tags can't reach an options page, and a custom tag in `image.useDynamicData` fails (a string lands raw in `src`; an array fatals in the dynamic-data parser). Inject the static-image shape at render instead:
+The tag works for this shape (verified — SLVPR, 2026-12-13, Bricks 2.5 / ACF Pro 6.8.13; also on Bricks 2.4.2 since 2026-10, builder round-tripped repeatedly): an ACF image field, return format `id`, inside a **Group** on an options page with the default `options` post id, renders with full `srcset` and the attachment's alt through
+
+```php
+'image' => [ 'useDynamicData' => '{acf_<group>_<field>}', 'size' => 'large' ],
+```
+
+MFH (2026-11-04, Bricks 2.4.5) saw the same in both the `logo` and `image` elements, including in `sources`.
+
+⚠️ **What's still open:** MMHN (2026-07-21, older Bricks) found that `{acf_*}` tags couldn't reach its options page, and that a custom tag in `image.useDynamicData` fails (a string lands raw in `src`; an array fatals in the dynamic-data parser). That failure was not reproduced on 2.5, and other shapes (a top-level options field, a custom options `post_id`, return format array or url) are untested: an in-memory harness with fields registered in-process didn't resolve them while the real field did, so it settles nothing about those shapes. If the tag renders empty, inject the static-image shape at render, keyed on element id (builder-verified — MMHN, 2026-07-21):
 
 ```php
 add_filter( 'bricks/element/settings', function ( $settings, $element ) {
@@ -418,6 +426,20 @@ add_filter( 'bricks/element/settings', function ( $settings, $element ) {
 ```
 
 Full `srcset`, the attachment's own alt, field stays client-editable. Works for any element setting (e.g. `loading: 'lazy'` on an image hidden in a mega-menu panel). Element ids are per install: resolve them at build time, and note a builder re-insert changes the id.
+
+## Bricks native Image Gallery (verified — SLVPR, 2026-10-11, Bricks 2.4.2; read from `includes/elements/image-gallery.php` and `helpers.php::get_normalized_image_settings()`, rendered, builder round-trip clean; re-verified 2026-11-12, Bricks 2.4.5, rendered and builder-memory verified)
+
+```php
+[ 'name' => 'image-gallery', 'settings' => [
+    'items' => [ 'useDynamicData' => '{acf_<gallery>}', 'size' => 'large' ],   // size sits inside items
+    'layout' => 'masonry', 'caption' => true, 'link' => 'lightbox', 'lightboxImageSize' => 'full',
+    'lightboxCaption' => true, 'loadingAttribute' => 'lazy' ] ]
+// on the gallery's class: 'columns' => 3, 'columns:mobile_landscape' => 2, 'gutter' => 'var(--space-m)'  (emit --columns / --gutter)
+```
+- An ACF gallery field (return format id) is not a LOOP context (`03`) but is an IMAGE context, which is what this element reads — so a gallery field needs no custom query type here. An ACF Gallery inside an options-page Group works too: `'items' => [ 'useDynamicData' => '{acf_<group>_<gallery>}', 'size' => 'medium_large' ]` (2026-11-12).
+- Square grid variant, on the global class (CSS controls; layout default grid): `'columns' => 4, 'columns:tablet_portrait' => 3, 'columns:mobile_landscape' => 2, 'gutter' => 'var(--space-s)', 'imageRatio' => '1/1'`.
+- `lightboxCaption: true` is PhotoSwipe's dynamic caption, read from `wp_get_attachment_caption()` only. Thumbnails are built with `wp_get_attachment_image()`, so attachment-attribute filters reach them. Caption source and the scoped-filter recipe: `03`.
+- Caption is an overlay and masonry loses its vertical gutter under ACSS; both in `03`.
 
 ## Link (on container with tag=a, or on a button)
 
@@ -610,6 +632,7 @@ Color via typed `_typography.color` if the SVG uses `fill="currentColor"`, or vi
 
 - The tag is rendered in **image** context and may return SVG markup, an attachment ID (`[ $id ]`, which must be an SVG attachment, so `{featured_image}` on a WebP renders nothing), or an SVG URL.
 - Returning markup keeps a brand SVG in the plugin rather than the Media Library: read the file, strip the XML declaration and comments, return the string from a custom tag (three-filter pattern below).
+- **Builder-verified with an ACF image field** (SLVPR, 2026-10-21, Bricks 2.4.2; tree identical to the pre-save revision): `{ "source": "dynamicData", "dynamicData": "{acf_<image_field>}" }` with the field's return format `id` and the attachment an SVG — no custom tag needed. The file prints as-is: give it its own `role="img"` and `<title>`, and keep scripts and `on*=` attributes out of it, since nothing sanitizes it on the way out. A CLI `wp_insert_attachment()` doesn't need the site's SVG-upload setting; the media screen does.
 - There is no `sources`-style responsive swap on the `svg` element. A different SVG per breakpoint means two elements toggled by `_display`, or the image element's `sources[]` (above) at the cost of CSS-variable styling.
 
 ## Custom dynamic tags (three-filter pattern)
@@ -660,19 +683,22 @@ Read back from builder-saved pages via the golden rule. These four were the libr
 - `_display`: `"grid"` | `"flex"` · `_direction`: `"row"` | `"column"` (**layout elements only** — `_flexDirection` elsewhere) · `_alignItems`: `"center"` | `"start"` | `"stretch"` · `_justifyContent` · `_flexWrap`: `"wrap"`
 - Bricks `block` / `container` **default to flex column**, so `_direction:"column"` + `_rowGap` works *without* setting `_display`. (A class that only does this is redundant with ACSS `.gap--N` — see `03`.)
 - `_columnGap` / `_rowGap`: token or value — `"var(--space-m)"`, `"0.6rem"`. **Layout elements only** (`section`/`container`/`block`/`div`) — on any other element the gap key is `_gap`, and `_direction` is `_flexDirection`. Wrong key for the element type = silent no-emit; see `03`.
-- **Grid alignment uses separate keys.** On a `_display: "grid"` class, `_alignItems` / `_justifyContent` are the *flex* keys and emit `align-items: initial` — the value you wrote is replaced, not dropped. Use `_alignItemsGrid` / `_justifyItemsGrid` / `_justifyContentGrid` / `_alignContentGrid` (`includes/elements/container.php`, gated on `_display`). Verified — WCDP, 2026-09-13. Mechanism in `03`.
+- **Grid alignment uses separate keys.** On a `_display: "grid"` class, `_alignItems` / `_justifyContent` are the *flex* keys. Bricks emits **both** `align-items: initial` (from the grid gate) and the value you wrote, in settings-key order, so the result depends on which key comes first: `_display` before `_alignItems` → `initial` then `center` (center wins); `_alignItems` first → `center` then `initial` (initial wins). `_alignItemsGrid: center` emits `initial` then `center` and always wins (SLVPR, 2026-12-13, Bricks 2.5, in-memory CSS compile; corrects the earlier "the value is replaced" reading). Don't rely on key order. Use `_alignItemsGrid` / `_justifyItemsGrid` / `_justifyContentGrid` / `_alignContentGrid` (`includes/elements/container.php`, gated on `_display`). Verified — WCDP, 2026-09-13. Mechanism in `03`.
 - `_gridTemplateColumns`: a **string** — `"90px 1fr auto"` or `"var(--grid-3)"`. Responsive via breakpoint suffix on the **outer** key: `"_gridTemplateColumns:tablet_portrait": "var(--grid-1)"`. **Layout elements only**, like the gap keys (`03`).
 - `_gridAutoRows` / `_gridAutoColumns`: plain text, raw CSS (`"1fr"`) · `_gridAutoFlow`: select (`"row"` …). On the grid element/class; the UI gate on `_display = grid` is panel-only, the emitter just needs the class to set `_display: "grid"`. `_gridAutoRows: "1fr"` gives equal-height card rows with no measured min-height — **cancel it where the grid drops to one column** (`"_gridAutoRows:mobile_landscape": "auto"`) or every stacked card stretches to the tallest. Verified — WCDP, 2026-08-19.
 - **Grid-item controls**, on the child (verified — WCDP, 2026-08-18; control definitions re-read on Bricks 2.4.2):
-  - `_gridItemColumnSpan` → `grid-column`, `_gridItemRowSpan` → `grid-row`: plain **text** controls, so the value is raw CSS — `"span 2"`, `"1 / 3"`, `"auto"`, never `2`. Registered in `container.php`, so **layout elements only**.
-  - `_gridItemJustifySelf` → `justify-self`: an `align-items`-type control (`"center"`, `"start"`, …), registered on layout elements and on every other element via `base.php`.
+  - `_gridItemColumnSpan` → `grid-column`, `_gridItemRowSpan` → `grid-row`: plain **text** controls, so the value is raw CSS — `"span 2"`, `"1 / 3"`, `"auto"`. A bare `"2"` is valid but means placement at line 2 (`grid-column: 2`), not `span 2` (SLVPR, 2026-10-17: pinning a slider to the middle track of `auto minmax(0, 1fr) auto` so it holds its column when the arrows aren't output; `03`). Registered in `container.php`, so **layout elements only**.
+  - `_gridItemJustifySelf` → `justify-self`: an `align-items`-type control (`"center"`, `"start"`, …), registered on layout elements and on every other element via `base.php`. Breakpoint form: `'_gridItemJustifySelf:tablet_portrait' => 'start'` emits inside the 991px media block (SLVPR, 2026-10-09).
   - There is **no** `_gridItemAlignSelf` on Bricks 2.4.2 — don't write it.
   - All take a breakpoint suffix on the outer key. A column span **must** be reset where the grid drops to one column (`"_gridItemColumnSpan:mobile_landscape": "auto"`): `span 2` in a one-column grid creates an implicit second column and overflows. Verify the reset landed inside the `@media` block (`03`).
 - `_display` takes a breakpoint suffix too: `"_display:tablet_portrait": "none"` emits `@media (max-width: 991px) { .class { display: none } }` — the typed desktop-only hide, no `_cssCustom` media query (verified — WCDP, 2026-08-18).
-- `_flexGrow`: `"1"` (emits `flex-grow: 1`; defined in `base.php` and `container.php`) — survived a builder save (WCDP, 2026-09-11).
+- `_flexGrow`: `"1"` (emits `flex-grow: 1`; defined in `base.php` and `container.php`) — survived a builder save (WCDP, 2026-09-11). `_flexShrink`: `"0"` emits `flex-shrink: 0`; a zero string is not dropped (SLVPR, 2026-10-09).
+- `_alignSelf`: `"flex-start"` | `"stretch"` (an `align-items`-type control). `stretch` emits `!important` plus `width: 100%`; see `03` (SLVPR, 2026-10-09, Bricks 2.4.2).
+- `_opacity`: number control, `"0.5"` → `opacity: 0.5` · `_pointerEvents`: text control, `"none"` (SLVPR, 2026-10-09, Bricks 2.4.2; read from the control definitions, written by WP-CLI, rendered, survived a builder save).
+- **Flex keys on a non-layout element** (rich text `text`): `_display: "flex"`, `_flexDirection: "column"`, `_gap: "var(--space-s)"` emit — the non-layout key set from `03`'s element-type entry, verified on `text` (SLVPR, 2026-10-09).
 - `_width` / `_height`: `"100%"`, `"90px"`, `"var(--width-xl)"` · `_widthMax`: `"560px"` (note the `'100%'` special case in `03`). `_widthMax: "none"` emits `max-width: none` — needed for full-bleed negative-margin work, since Bricks caps every element at `max-width: 100%` (`03`; builder-verified — WCDP, 2026-09-11)
 - **Number-unit controls take plain units and CSS function values alike.** `_width`, `_height`, `_widthMax`, `_heightMin` and the rest accept `"72ch"`, `"32rem"`, and also `clamp()`, `min()`, `calc()` and `var()`, which emit verbatim: the emitter appends a unit only to a bare number. The builder field may display **blank** for a function value (and the unit dropdown may not list `ch`); that's the input, not the CSS. Tested on Bricks 2.3.12 and 2.4.4, 2026-11-01 (Clemente harvest, in-memory render). Re-read the setting after anyone saves that element in the builder. Full entry: `03` → *Bricks number fields won't hold `clamp()` / `min()` / `var()` in the builder UI — but a headless write emits them fine*.
-- `_overflow`: `"hidden"` · `_aspectRatio`: a **scalar string** — `"4/3"`, `"1"` (not an object)
+- `_overflow`: `"hidden"`, or any keyword (`"clip"` verified — SLVPR, 2026-10-09) · `_aspectRatio`: a **scalar string** — `"4/3"`, `"1"` (not an object)
 - Absolute positioning: `_position: "relative"|"absolute"`, `_top`/`_right`/`_bottom`/`_left`: `".8rem"`, `_zIndex: "2"`
 - **Sticky** (verified — Clemente, 2026-08-07, rendered: the rail held at its `_top` through a 1400px scroll). `sticky` is a valid `_position` option (`setup.php` `control_options['position']`: `static` | `relative` | `absolute` | `fixed` | `sticky`):
   ```php
@@ -680,7 +706,7 @@ Read back from builder-saved pages via the golden rule. These four were the libr
   '_position:tablet_portrait' => 'static',   // release it where the grid collapses
   ```
   The parent needs `align-items: start` (on a `_display: "grid"` element that's `_alignItemsGrid: "start"`, per the grid alignment keys above), or the item stretches to the row height and has no room to travel.
-- `_objectPosition`: a plain **string**, `"center top"`, paired with `_objectFit`. On the image element it emits on the dual-route selector, `.class:not(.tag), .class img { object-position: … }` (Clemente, 2026-08-07, rendered).
+- `_objectPosition`: a plain **string**, `"center top"` or a percentage pair `"50% 30%"`, paired with `_objectFit`. On the image element it emits on the dual-route selector, `.class:not(.tag), .class img { object-position: … }` (Clemente, 2026-08-07, rendered; percentages SLVPR, 2026-10-09).
 
 **Spacing**
 ```php
@@ -705,6 +731,8 @@ Partial keys work at breakpoints because typed spacing emits **longhands** (`pad
 ],
 '_typography:tablet_portrait' => [ 'font-size' => '3rem' ],   // breakpoint on the OUTER key
 ```
+- `'_typography' => [ 'text-decoration' => 'none' ]` — `text-decoration` is in Bricks' typography key list, so link classes need no `_cssCustom` for it (verified — SLVPR, 2026-10-09, Bricks 2.4.2, header/footer/404, builder save clean).
+- Breakpoint-only flex on a `text-link` class: `_display:mobile_landscape`, `_alignItems:mobile_landscape`, `_heightMin:mobile_landscape` give a touch row with no `@media` in custom CSS (SLVPR, 2026-10-09).
 
 **Background**
 ```php
@@ -808,7 +836,7 @@ Any ACF **Relationship** or **Post Object** field on the current post is auto-ex
 
 - Post Object → 1 iteration; Relationship → N. The loop item is the **related post**, so post-context tags (`{post_title}`, `{post_url}`, `{acf_<field>}`, `{post_terms_*}`) resolve per-item — **including LINK-type settings** (a `link: {type:'meta', useDynamicData:'{post_url}'}` control resolves correctly per item), provided the loop is anchored correctly (see the `hasLoop` placement note below). An earlier version of this entry said LINK tags do not resolve per-item; that was a misdiagnosis of the placement bug, not a real limitation — corrected THM, 2026-08-30, see `03`.
 - **`hasLoop` only works on `block` / `div` / `section`** (anything extending `Element_Container` — that's the only code path that actually dispatches a `\Bricks\Query` and repeats the element). Setting `hasLoop` on a leaf element (`text-link`, `heading`, `text-basic`, etc.) is silently accepted and persists in the DB, but does nothing — the element renders once, in the *parent* loop's context. Nest the tag-bearing leaf element one level inside a looped container instead; it inherits the correct context automatically. Full incident: `03`.
-- **Repeater** loops work too (`objectType: acf_<repeater>`), including **options-page** repeaters (WCDP: five of them, builder-save verified, 2026-08-22), but subfield tags are namespaced: `{acf_<repeater>_<subfield>}`. The bare subfield tag prints literally.
+- **Repeater** loops work too (`objectType: acf_<repeater>`), including **options-page** repeaters (WCDP: five of them, builder-save verified, 2026-08-22) — **at the top level of the field group, not nested in an ACF group**, which registers no loop (SLVPR, 2026-10-17; `03`) — but subfield tags are namespaced: `{acf_<repeater>_<subfield>}`. The bare subfield tag prints literally.
 - **On a repeater loop the loop object is a row array, not a `WP_Post`.** `\Bricks\Query::get_loop_object()` returns whatever the loop iterates; for `acf_<repeater>` that is the row's associative array keyed by sub-field name. A custom tag that assumes `instanceof \WP_Post` silently renders empty text there. Branch on the type (verified — WCDP, 2026-08-22):
   ```php
   $row = \Bricks\Query::get_loop_object();
@@ -817,6 +845,15 @@ Any ACF **Relationship** or **Post Object** field on the current post is auto-ex
   ```
   This is what makes computed-from-the-row tags possible (e.g. initials derived from a `name` sub-field, so the client never maintains a second field in step with the first).
 - **`gallery` and `image` fields are NOT loopable** — they aren't `CONTEXT_LOOP`. Use a custom query type. See `03`.
+
+## Query Loop — Terms (verified — SLVPR, 2026-10-11, Bricks 2.4.2)
+
+```php
+// Terms of the current post, in the order they were assigned
+'query' => [ 'objectType' => 'term', 'taxonomy' => [ '<tax>' ], 'current_post_term' => true ],
+```
+- Entry order needs `register_taxonomy( …, [ 'sort' => true, 'args' => [ 'orderby' => 'term_order' ] ] )` (`03`: the classic tag box re-sorts on save without `args`), plus `bricks/terms/query_vars` (keyed on a marker class) setting `orderby => 'term_order'`: WordPress honors it only with `object_ids`, which `current_post_term` sets just before that filter runs.
+- Set `number` explicitly (or `0` in the same filter): unset, a term loop silently caps at Settings → Reading posts per page (`03`).
 
 ## Hide-when-empty (two verified mechanisms)
 
@@ -838,9 +875,12 @@ The keys are `archivePostTypes` / `archiveTerms` — **not** `postType` / `taxon
 **CPT single template** (verified — WCDP, 2026-08-20, builder-saved readback from a sibling install): the type is **`'content'`, not `'single'`**:
 ```php
 update_post_meta( $id, '_bricks_template_type', 'content' );
-// _bricks_template_settings:
-'templateConditions' => [ [ 'main' => 'postType', 'postType' => [ 'my_cpt' ] ] ]
+update_post_meta( $id, '_bricks_template_settings', array_merge(
+    (array) get_post_meta( $id, '_bricks_template_settings', true ),
+    [ 'templateConditions' => [ [ 'main' => 'postType', 'postType' => [ 'my_cpt' ] ] ] ]
+) );
 ```
+**Merge `_bricks_template_settings`, never replace it.** The same meta holds the builder preview post (`templatePreviewType`, `templatePreviewPostId` as an ID string), so a wholesale write wipes it on every re-run of the script (SLVPR, 2026-10-10, Bricks 2.4.2; `03` → "Bricks template build scripts must merge `_bricks_template_settings`, not replace it"). Every snippet below follows the same rule.
 Don't write `'single'`: it isn't a registered template type (`setup.php` registers `content`, labeled "Single"). It only appears to work because `Database` buckets every type other than header, footer, section and popup into the `body` list, so the builder's type listing can misbehave on it while the front end renders (source-read — Clemente harvest, 2026-11-01, Bricks 2.4.4).
 
 The template applies **whether or not the CPT is in Bricks' own `postTypes` setting.** `Helpers::is_post_type_supported()` gates only the builder edit affordances and the `database.php` fallback that makes a post's own `_bricks_page_content_2` its content; condition matching runs regardless. So a CPT can be closed to the builder (editors can't open Bricks on a single record) and still render through a Bricks single template (verified — Clemente, 2026-08-07, with `postTypes` = pages only).
@@ -849,9 +889,10 @@ The template applies **whether or not the CPT is in Bricks' own `postTypes` sett
 ```php
 update_post_meta( $id, '_bricks_template_type', 'error' );
 update_post_meta( $id, '_bricks_editor_mode', 'bricks' );
-update_post_meta( $id, '_bricks_template_settings', [
-    'templateConditions' => [ [ 'id' => 'cnderr', 'main' => 'error' ] ],
-] );
+update_post_meta( $id, '_bricks_template_settings', array_merge(
+    (array) get_post_meta( $id, '_bricks_template_settings', true ),
+    [ 'templateConditions' => [ [ 'id' => 'cnderr', 'main' => 'error' ] ] ]
+) );
 // tree goes in _bricks_page_content_2 — error renders as a content-type template
 ```
 Re-verified on Bricks 2.4.3 (VMG, 2026-10-18): same meta, live 404 render, builder open-and-save round-trip left every key intact.
@@ -860,7 +901,7 @@ Re-verified on Bricks 2.4.3 (VMG, 2026-10-18): same meta, live 404 render, build
 ```php
 update_post_meta( $id, '_bricks_template_type', 'content' );
 update_post_meta( $id, '_bricks_editor_mode', 'bricks' );
-update_post_meta( $id, '_bricks_template_settings', [] );   // no templateConditions, on purpose
+update_post_meta( $id, '_bricks_template_settings', [] );   // no templateConditions, on purpose; first write only: a re-run wipes a preview post set in the builder, so unset templateConditions on the existing array instead
 // tree in _bricks_page_content_2 (wp_set_current_user( <admin_id> ) first, `00`)
 $gs = get_option( 'bricks_global_settings' ); $gs['maintenanceTemplate'] = (string) $id;   // inert until maintenanceMode is set
 update_option( 'bricks_global_settings', $gs );
@@ -898,7 +939,7 @@ They emit against `&[data-mode="button"] .bricks-button` and `… .bricks-button
 
 ## post-content element
 
-Renders `the_content()` with **no element settings** — just a Global Class. Style rendered descendants via that class's `_cssCustom` (`.class h2`, `.class blockquote`, …) since they have no typed control; add `scroll-margin-top` for in-content anchor jumps.
+Renders `the_content()` with **no element settings** — just a Global Class. Style rendered descendants via that class's `_cssCustom` (`.class h2`, `.class blockquote`, …) since they have no typed control; add `scroll-margin-top` for in-content anchor jumps. No vertical margins on `h2` / `p` there: ACSS's flow spacing owns them (`03`).
 
 ## Button (dynamic CTA)
 
@@ -1111,6 +1152,17 @@ $field->meta->data_grid_radio = [
 - To keep the choice list client-editable (an ACF options repeater, a CPT), leave the persisted grid empty and rebuild `data_grid_radio` per request in `wsf_pre_render` (the generic hook, checking the form id inside), finding the field with `wsf_field_get_objects_by_class()`. Mechanics and traps: `03`.
 - Writing the field still goes through the WS Form PHP API rules in `03` (capability gate, `db_create()` defaults, `db_publish()`).
 
+## WS Form data flow (verified — SLVPR, 2026-10-09, WS Form Pro 1.12.13; real submissions into Mailpit + the published form object)
+
+- **Pre-select a checkbox from the URL:** field meta `default_value` (UI "Default Value", config key `default_value_checkbox`) takes variables and comma lists, e.g. `#query_var("service")`. Matches on the value column. No custom JS.
+- **Referrer into a hidden field:** `default_value = '#tracking_referrer'` stays **literal** unless the form toggle `tracking_referrer = 'on'` (the client JS skips a tracking id whose toggle is off; `03` → "WS Form tracking meta is written whenever the form toggle is on"). With it on, the field gets `document.referrer`, and the submission also stores `wsf_referrer`.
+- **Recipient from an ACF options page:** `#option_get("options_<group>_<field>")`. ACF stores an options-page group sub-field as `options_<group>_<field>`. Resolved server-side in actions only, so it's not in the page source.
+- **Labels, not slugs, in the email:** `#email_submission` prints the value column. For a choice field whose values must stay slugs, set `<type>_field_parse_variable` to the label column index. For one that doesn't need slugs, make value = label.
+- **Hidden-type fields are left out of `#email_submission`:** append them to `action_email_message_text_editor` / `_html_editor` with `#field(<id>)`.
+- **Help between label and field:** form meta `help_position_form = 'top'` (values `top` | `bottom`).
+- **Widths:** mobile-first, `breakpoint_size_25` is the base and `_75` applies from 768px, which matches Bricks' 767 boundary.
+- **Default actions** on a new form: Save Submission, Show Message, Send Email. For a redirect, replace Show Message with `{ id: 'redirect', events: ['submit'], meta: { action_redirect_type: 'url', action_redirect_url: '/path/' } }`. The URL type survives an export to another environment; the page type stores an ID.
+
 ## Nav menu and logo (verified — pkjsupport, 2026-10-04, Bricks 2.4.2)
 
 Sibling builder-saved readback on Bricks 2.3.8, keys re-checked against the 2.4.2 control definitions, rendered and function-tested. (A no-change builder open-and-save was also recorded; it doesn't re-post the tree — see "Verifying a CLI-written tree".)
@@ -1144,6 +1196,14 @@ update_post_meta( $menu_item_id, '_bricks_mega_menu_template_id', (string) $temp
 ```
 
 Renders `li.brx-has-megamenu[data-toggle][data-mega-menu] > .brx-megamenu`; the caret is a real `<button aria-expanded>` and Escape closes. Any host element with mega enabled renders the item's template, so the mobile menu can share it (Slide Menu below).
+
+**Query loop inside a Nav (Nestable) dropdown** (verified — SLVPR, 2026-10-08, Bricks 2.4.2; rendered valid, builder round-trip identical). Menu children are text-links, which can't carry `hasLoop`, so loop a `block` tagged `li`. `Element_Container` wraps any direct child of `brx-nav-nested-items` / `brx-dropdown-content` in `<li class="menu-item">` unless its HTML already starts with `<li` (`includes/elements/container.php`; mega-menu dropdowns are never wrapped), so no double wrap:
+```php
+[ 'name' => 'block', 'parent' => '<dropdown content ul>', 'settings' => [ 'tag' => 'li', 'hasLoop' => true,
+  'query' => [ 'objectType' => 'post', 'post_type' => [ 'service' ], 'orderby' => [ 'menu_order' ], 'order' => [ 'ASC' ], 'posts_per_page' => -1 ] ],
+  'children' => [ '<text-link>' ] ]
+```
+The `<li>` carries your class, not `menu-item`; style it by your class. Inside a nested ACF repeater loop, `{post_url}` still resolves to the parent post, so `'link' => [ 'type' => 'external', 'url' => '{post_url}#{acf_<repeater>_<subfield>}' ]` builds per-row anchor links.
 
 ## BricksExtras Slide Menu (verified — MMHN, 2026-10-02, BE 1.7.4 `x-slide-menu.php` controls + builder save)
 
@@ -1190,6 +1250,7 @@ With `megaMenu` on, the item renders its template inside `.brxe-xslidemenu_mega-
 // burger element: 'burger_animation' => 'x-hamburger--slider' MUST be written. Its default exists only in the builder UI;
 // with the key absent, the active (close) state still draws ☰.
 ```
+`content_padding` with all four sides `'0'` emits (zero strings are kept), so it replaces a `.x .x-offcanvas_inner { padding: 0 }` override (SLVPR, 2026-10-09).
 BricksExtras elements are switched on from the CLI with `update_option( 'bricksextras_<element>', '1' )` (`bricksextras_offcanvas_nestable`, `bricksextras_burger_trigger`). Confirm with `isset( \Bricks\Elements::$elements['xoffcanvasnestable'] )`.
 
 ⚠️ **The three a11y flags default OFF.** Set `esc_to_close` / `trapFocus` / `preventScroll` explicitly on every build. ⚠️ **But never write `returnFocus`** (THM, 2026-08-11, BE 1.7.1): the render tests `'enable' === $settings['returnFocus']` while the control's options are `'true'`/`'false'`, so *any* stored value, "Enable" included, renders `"returnFocus": false`. Unset is the only ON (`03`). Renders `.x-offcanvas_backdrop` + `.x-offcanvas_inner` (role=dialog, `inert` when closed); config lands in `data-x-offcanvas` JSON — verify via curl. BE base CSS gives the inner 300px width + 30px padding; zero it on your own class. Burger renders a real `<button>` with aria wired at runtime by JS (curl won't show it).
