@@ -1422,3 +1422,15 @@ For a user pasting an SSH key into a terminal: the long line wrapped on copy and
 **Why:** 7.9.4 changelog: "Drop Query String now strips its arguments from the request too." `Core::_drop_query_strings()` (`src/core.cls.php`) runs early on front-end GET/HEAD and removes every `cache-drop_qs` parameter (default `fbclid`, `gclid`, `utm*`, `_ga`) from `$_SERVER['REQUEST_URI']`, `QUERY_STRING`, `$_GET` and `$_REQUEST`, so the cached page can't depend on them. Any plugin reading `REQUEST_URI` after that sees the stripped URL. Landing pages are unaffected for analytics, because GA4 reads the browser URL. Only server-side redirects lose the tags.
 **Fix:** Decide per site. (a) Accept it when the redirected URLs carry little campaign traffic. (b) A must-use plugin that saves the original `REQUEST_URI` (mu-plugins load before LiteSpeed's init) and have the redirect code read that copy. (c) Remove `utm*` from Drop Query String (`wp litespeed-option set cache-drop_qs …`), at the cost of one cache entry per campaign value. Check `wp litespeed-option get cache-drop_qs` before blaming the redirect code.
 **First seen:** WCDP (app-wcdems, jbm001), 2026-12-10, LiteSpeed Cache 7.9.3 → 7.9.4. `redirect-verify.sh` went 30/30 → 29/30 on its UTM row; Michael chose (a). *(Tier 2 site, master project section, unharvested.)*
+
+### Revoking the cross-box migration key freezes the production canon at its last push
+**Symptom / When:** Months after go-live, the dev or staging webapp that held the build canon is to be decommissioned (`00`, After the harvest, rule 3). Its `CLAUDE.md` and `docs/` carry edits made **after** the copy pushed to production, and nothing can confirm whether production has them, because the key that pushed them was revoked at handoff.
+**Why:** At cutover the canon is copied to production early in the session, then the same session keeps working: the closer appends to `CLAUDE.md`, the harvest stamps banners on the accumulators and writes its review sheet. The handoff checklist revokes the scoped migration key in that same close. The two steps are each correct, but in that order the production copy is frozen at the first push, and the box that holds the newer files has lost its only route to check or fix it.
+**Fix:** Make **the final canon re-push the last step before the key revoke**, and verify it on the far side while the key still works:
+```bash
+rsync -t --chmod=D700,F600 CLAUDE.md <alias>:webapps/<prod-app>/
+rsync -rt --chmod=D700,F600 docs/ <alias>:webapps/<prod-app>/docs/
+ssh <alias> 'cd webapps/<prod-app> && sha256sum CLAUDE.md' ; sha256sum CLAUDE.md   # must match
+```
+If the key is already gone, include a `CLAUDE.md` + `docs/` tarball in the decommission archive, and record that production's copy is unverified, so it can be reconciled from a box that still has access.
+**First seen:** WCDP, 2026-12-13 — the dev webapp was being deleted. Its `CLAUDE.md` and harvest files post-dated the production push by two to three hours on the 09-30 launch day, and the migration key had been revoked in that same close. Covered by archiving the final canon with the webapp; production's copy is still unverified.
