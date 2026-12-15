@@ -5562,6 +5562,20 @@ An `exact` pattern with a trailing slash matched both `/team/name/` and `/team/n
 **Fix:** Before the drop, `wp db export <file> --tables=<every wp_gf_* and wp_rg_* table>` and keep that file next to the CSVs. For a full Elementor + GF purge, the inventory that removed everything without breaking pages: `elementor_library` posts and revisions, the `elementor_library_*` terms, every `_elementor%` postmeta, `elementor%`/`_elementor%`/`gform%`/`gravityforms%`/`rg_gforms%`/`rg_form%`/`gf_%` options and their transients, `widget_gform_widget`, Elementor usermeta, the `wp_e_*` / `wp_gf_*` / `wp_rg_*` tables, `uploads/elementor/`. Run it on staging first, then compare status and title on every page.
 **First seen:** La Rocka! USA, 2026-12-10: 42 `rg_lead` rows not in either form's CSV export. 0 broken URLs on both sites after the purge.
 
+*⚠️ The two entries below come from La Rocka! USA (app-larockaus), the same Tier 2 project as the blocks above. Unharvested and unreviewed.*
+
+### WordPress core's users sitemap lists login names even when author archives are blocked
+**Symptom / When:** A site with no SEO plugin (core sitemaps on) blocks author archives in code, so `/author/<login>/` 404s or redirects, and the logins look private. `/wp-sitemap.xml` still lists `wp-sitemap-users-1.xml`, which prints `/author/<login>/` for every user with published posts.
+**Why:** Core builds the users provider from `get_users( has_published_posts )`, independent of whatever a `template_redirect` hook does to the archive itself. The REST users endpoint and the archive can both be closed while the sitemap stays open.
+**Fix:** Any SEO plugin that replaces core sitemaps closes it (SEOPress: `/wp-sitemap.xml` → 301 `/sitemaps.xml`, users child 404). Without one: `add_filter( 'wp_sitemaps_add_provider', fn( $p, $name ) => 'users' === $name ? false : $p, 10, 2 );`. Check `curl -s https://site/wp-sitemap-users-1.xml` on any site that hides its authors.
+**First seen:** La Rocka! USA and UK, 2026-12-15: both listed the admin logins while `larocka-core/inc/hardening.php` blocked author archives.
+
+### Sucuri "Post Update" alert from an unfamiliar IP on a Woo store can be PayPal's IPN changing an order
+**Symptom / When:** Sucuri mails "Post Update" from an IP like 173.0.81.x, and nobody was logged in. It reads like an intrusion.
+**Why:** Orders are posts (HPOS off), and a PayPal IPN (refund, reversal, dispute) updates the order through `/wc-api/WC_Gateway_Paypal/`. Sucuri logs the request IP. PayPal's IPN senders are in 173.0.80.0/20 and use the user agent `PayPal IPN ( https://www.paypal.com/ipn )`.
+**Fix:** Match the alert time to the access log line and the order note ("Payment reversed via IPN …"). It's usually a business event to raise with the client (a reversal is a dispute or chargeback), not a security one.
+**First seen:** La Rocka! USA, 2026-12-14: a repeat customer's order reversed after her messages went unanswered (Autocomplete Woo Orders marks paid orders Completed at once, so nothing flagged it as unshipped).
+
 ### Removing Advanced Themer or HappyFiles from a Bricks site: two hidden dependencies to check first
 **Symptom / When:** A Bricks site is dropping Advanced Themer (AT) or HappyFiles Pro because they're only builder or media-library conveniences, and the usual frontend checks show nothing depends on them.
 **Why:** Each has one dependency the frontend doesn't show. (1) **AT's `uninstall.php` rewrites Bricks' own data** when its "remove data on uninstall" option (`bricks-advanced-themer__brxc_remove_data_uninstall`) is `1`: it drops every global class whose id contains `brxc_` from `bricks_global_classes` and deletes `_cssVariables` from every theme style in `bricks_theme_styles`. AT also hides the ACF admin menu by default (`brxc_disable_acf_menu_item`), so "Custom Fields" reappears for admins once it's gone. (2) **HappyFiles grants administrators SVG uploads by default** (`HappyFiles\Pro_Svg` on `upload_mimes`), so an icon-import workflow can quietly depend on it. Bricks' own `Bricks\Svg::svg_enable_upload` grants the same, but only to roles with Bricks' SVG-upload permission.
