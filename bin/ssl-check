@@ -4,7 +4,10 @@
 Flags any webapp on THIS RunCloud server whose origin cert would fail silently:
   UNTRACKED   a live cert is served but RunCloud has no SSL record, so nothing renews it
   MISMATCH    RunCloud's record and the cert nginx/OLS actually serves disagree on expiry
-  EXPIRED / EXPIRING (<30 days, from the live handshake, which is the truth)
+  EXPIRED / EXPIRING (<20 days, from the live handshake, which is the truth). 20, not 30: RunCloud
+              renews Let's Encrypt at 25 days left (renewalDate = validUntil - 25d), so a 30-day
+              threshold flagged every healthy LE cert for ~5 days before its renewal (mpd2025_01,
+              2026-12-15). A failed renewal is caught first by RENEWAL OVERDUE, at 23 days left.
   RENEWAL OVERDUE   Let's Encrypt record past its renewalDate and still unrenewed
   LE+CF RISK  Let's Encrypt http-01 whose challenge path Cloudflare redirects to https, the 2026-07-07
               Montavino 526 mechanism; prefer Origin CA
@@ -104,7 +107,7 @@ def find_server(tok):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--days", type=int, default=30)
+    ap.add_argument("--days", type=int, default=20)
     ap.add_argument("--all", action="store_true")
     a = ap.parse_args()
     tok = token()
