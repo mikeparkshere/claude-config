@@ -591,6 +591,11 @@ then activation, purge and a 48-URL head diff. About 1 hour including the audit.
 - **A logo that's light on transparent vanishes on white** (knowledge panels). Flatten it onto the brand's dark color for the schema
   logo rather than settling for the favicon.
 - Keyword-stuffed product tags (here ~120) are common on old Woo stores: noindex `product_tag` and keep it out of the sitemap.
+- **Replayed on the UK sibling (larockauk.com) the same day, from the US scripts, in about 25 minutes** with a 128-URL head diff.
+  The US `configure.php` does **not** write `seopress_titles_home_site_title_alt` or `seopress_social_knowledge_desc` (both were
+  set by hand after its run), so a straight replay ships without them. Put them in the script. Check the logo before flattening:
+  UK's has a dark outline and reads on white, so it went in as is. Check the old banners before reusing one as the default share
+  image: all of UK's said "USA", so it got a new 1200x630 card.
 
 ---
 
