@@ -566,6 +566,32 @@ Artifacts: jbm002 `~/backups/app-sheer/seopress-2026-12-05/`. Core modules: `she
   (`seopress_meta_tag_key_is_allowed`), so a plain ACF field name works and a hidden one won't.
 - Accepted differences as in 7a/7d, plus `og:site_name` switching from Rank Math's keyword string to the WP site title.
 
+### 7i. Measured: La Rocka! USA, 2026-12-15
+
+**First clean install on a WooCommerce + classic-theme site** (SEOPress 10.4 Free, no previous SEO plugin, hybrid RunCloud box).
+15 products, 6 indexable pages, 3 categories. Options written while the plugin sat inactive, per-post meta written the same way,
+then activation, purge and a 48-URL head diff. About 1 hour including the audit.
+
+- **Activation keeps pre-written options, toggles included.** `Init::setToggleOptions()` merges its defaults *under* the saved row,
+  so a pre-written `toggle-google-analytics => '0'` survives. It also adds `toggle-woocommerce` on Woo sites (inert in Free).
+  Leave `seopress_instant_indexing_option_name` unwritten: activation generates the IndexNow key only when that row is missing.
+  On a hybrid box the `/{key}.txt` file is served by WordPress (200), not 404'd by nginx.
+- **WP core's users sitemap leaks login names** (`/wp-sitemap-users-1.xml` lists `/author/<login>/`) even when author archives are
+  blocked in code. SEOPress replaces the core sitemap (`/wp-sitemap.xml` → 301 `/sitemaps.xml`, users child 404). Check for it on any
+  site without an SEO plugin.
+- **The `%%post_excerpt%%` default reads Woo short descriptions,** which may be hidden or stale on the page. Audit them before
+  trusting the template, and seed `_seopress_titles_desc` per product.
+- **WebSite schema `name` is the full home title** (`Site – Tagline`), with the site title pushed into `alternateName`. Google's
+  site-name feature reads `WebSite.name`. Fix: `seopress_schemas_website` filter (array) sets `name` to the site title; set
+  `seopress_titles_home_site_title_alt` to a real alternate. Set `seopress_social_knowledge_desc` too, or the Organization
+  `description` repeats the name.
+- **Woo's cart/checkout/account noindex survives** (SEOPress removes only `wp_robots_no_robots`), but set `_seopress_robots_index=yes`
+  on those pages anyway so there's one robots tag. Woo's own `Product` + `BreadcrumbList` JSON-LD is untouched; SEOPress adds only
+  WebSite + Organization on the front page, and validator.schema.org nests the Organization under `WebSite.publisher`.
+- **A logo that's light on transparent vanishes on white** (knowledge panels). Flatten it onto the brand's dark color for the schema
+  logo rather than settling for the favicon.
+- Keyword-stuffed product tags (here ~120) are common on old Woo stores: noindex `product_tag` and keep it out of the sitemap.
+
 ---
 
 ## 8. Decision inputs
